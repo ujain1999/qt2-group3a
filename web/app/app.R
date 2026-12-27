@@ -62,9 +62,10 @@ ui <- page_navbar(
       sidebar = sidebar(width = 300,
         radioButtons("inc_form", "Income enters the model as", c("Rupees (lakh), M1" = "raw", "log10 rupees, M2" = "log")),
         checkboxInput("drop1", "Drop the top 1% of incomes and refit", FALSE),
-        note("Points: partial residuals (residual + income term). Blue: the fitted straight line. ",
-             "Red: mean partial residual within 20 equal-size income bins. Where red bends away from blue, a straight line misfits. ", "The rupee plot is cut at the 99.5th percentile so the bulk of families is visible.")),
-      card(plotOutput("inc_plot", height = 420)),
+        note("Points: partial residuals (residual + income term). Blue: the straight line the model fits. ",
+             "Red: the actual pattern (LOESS smooth). Where red bends away from blue, the straight line misfits. ",
+             "Tick the box to refit without the richest 1% of families; the dashed line is the fit on all rows.")),
+      card(plotOutput("inc_plot", height = 480)),
       card(card_header("Income coefficient"), tableOutput("inc_tab"))
     )),
   nav_panel("Variable selection",
@@ -162,15 +163,27 @@ server <- function(input, output, session) {
   output$inc_plot <- renderPlot({
     z <- inc_fit(); b <- coef(z$fit)[[z$term]]; x <- z$data[[z$term]]
     pr <- data.frame(x = x, pr = resid(z$fit) + b * x)
-    pr$bin <- cut(rank(pr$x, ties.method = "first"), 20, labels = FALSE)
-    bins <- aggregate(cbind(x, pr) ~ bin, pr, mean)
-    ggplot(pr, aes(x, pr)) + geom_point(alpha = 0.06, size = 0.7) +
-      geom_abline(slope = b, intercept = 0, colour = col_main, linewidth = 1.2) +
-      geom_line(data = bins, colour = col_line, linewidth = 1.1) + geom_point(data = bins, colour = col_line, size = 2.2) +
-      coord_cartesian(xlim = if (z$term == "income_lakh") c(0, quantile(x, 0.995)) else NULL,
-                      ylim = quantile(pr$pr, c(0.005, 0.995))) +
-      labs(x = if (z$term == "income_lakh") "Income (INR lakh)" else "log10 income (INR)", y = "Partial residual (grade points)",
-           title = if (z$term == "income_lakh") "M1: income in rupees" else "M2: log income")
+    lines <- data.frame(slope = b, what = "Fitted straight line")
+    if (input$drop1) {
+      form <- reformulate(c(setdiff(rhs, "log10_income"), z$term), response = "final_grade_pct")
+      lines <- rbind(lines, data.frame(slope = coef(lm(form, d))[[z$term]], what = "Fitted line, all rows"))
+    }
+    raw <- z$term == "income_lakh"
+    ggplot(pr, aes(x, pr)) +
+      geom_point(alpha = 0.12, size = 0.8) +
+      geom_abline(data = lines, aes(slope = slope, intercept = 0, colour = what, linetype = what), linewidth = 1.2) +
+      geom_smooth(aes(colour = "Actual pattern (LOESS)", linetype = "Actual pattern (LOESS)"),
+                  method = "loess", formula = y ~ x, se = FALSE, span = 0.5, linewidth = 1.3) +
+      scale_colour_manual(NULL, values = c("Actual pattern (LOESS)" = col_line, "Fitted straight line" = col_main,
+                                           "Fitted line, all rows" = "grey45")) +
+      scale_linetype_manual(NULL, values = c("Actual pattern (LOESS)" = "solid", "Fitted straight line" = "solid",
+                                             "Fitted line, all rows" = "dashed")) +
+      coord_cartesian(ylim = quantile(pr$pr, c(0.003, 0.997))) +
+      labs(x = if (raw) "Income (INR lakh)" else "log10 income (INR)", y = "Partial residual (points)",
+           title = paste0(if (raw) "M1: raw income" else "M2: log income",
+                          if (input$drop1) sprintf(" (top 1%% dropped, n = %s)", fmt(nrow(z$data), 0)) else ""),
+           subtitle = sprintf("Income coefficient: %s %s", fmt(b, 3), if (raw) "points per lakh" else "points per tenfold income")) +
+      theme(legend.position = "bottom", legend.key.width = unit(2.2, "lines"), plot.subtitle = element_text(size = 13))
   })
   output$inc_tab <- renderTable({
     rows <- lapply(c("income_lakh", "log10_income"), function(term) {
