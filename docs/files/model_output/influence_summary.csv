@@ -1,0 +1,5 @@
+"model","criterion","n_flagged","pct_of_rows","pct_flagged_in_top1_income","pct_flagged_in_top5_income","pct_flagged_in_top1_study","pct_flagged_in_top5_study","pct_flagged_in_top1_distance","pct_flagged_in_top5_distance","pct_flagged_in_f_grade"
+"M1","hat > 2p/n",267,3.03927148548662,32.6,54.7,13.9,24.3,1.1,7.1,0.4
+"M1","Cook's D > 4/n",316,3.59704040978941,2.8,9.8,3.8,8.2,2.2,8.9,41.1
+"M1","|studentised residual| > 3",111,1.26351735913489,0,5.4,0,3.6,1.8,3.6,94.6
+"M1","all rows (base rate)",8785,100,1,5,1,5.1,1,5.1,1.8

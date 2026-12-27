@@ -1,0 +1,17 @@
+"quantity","kind","skewness","excess_kurtosis"
+"final_grade_pct","response",-0.521418228218395,1.61201931685889
+"previous_year_grade_pct","predictor",0.0500717552798086,-0.0353191255549845
+"annual_family_income_inr","predictor",4.77999190068827,43.9709527922166
+"log10_income","predictor",0.43243639113995,0.0233282144778508
+"study_hours_per_week","predictor",2.17182369758957,18.0467947611731
+"attendance_rate_pct","predictor",-0.166296582656256,-0.478779655357887
+"distance_to_school_km","predictor",2.03169554623137,5.52481904966603
+"father_edu_rank","predictor",0.155098529492374,-0.754224814547175
+"mother_edu_rank","predictor",0.131073822040876,-0.741768960534507
+"parental_involvement_score","predictor",-0.0924232212963881,-0.363192911064212
+"grade_level","predictor",0.0150612345703501,-1.23293109908189
+"family_size","predictor",0.147846945428907,-0.253786253185552
+"residuals M1","residuals",-1.37212639203329,6.40182224942332
+"residuals M2","residuals",-1.38737038981013,6.48417977837227
+"residuals M3","residuals",-0.296793490938917,1.79535755834516
+"residuals M4","residuals",-4.2206079221707,39.2211826152113

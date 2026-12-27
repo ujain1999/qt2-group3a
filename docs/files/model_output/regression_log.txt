@@ -1,0 +1,1584 @@
+Regression log, written by run_all.R on 2026-12-27 12:26:36 
+
+==============================================================================
+01 DATA PREPARATION
+==============================================================================
+Raw rows: 12025; after removing exact duplicates: 12000 
+--- Near-duplicate predictor pairs ---
+                         pair        kept      dropped pearson_r     n
+1          age vs grade_level grade_level          age 0.9251441 12000
+2 family_size vs num_siblings family_size num_siblings 0.9373873 12000
+
+Candidate predictors (21): previous_year_grade_pct, income_lakh, father_edu_rank, mother_edu_rank, study_hours_per_week, attendance_rate_pct, parental_involvement_score, distance_to_school_km, grade_level, family_size, has_internet_access, has_computer_or_laptop, extra_tutoring, father_occupation, mother_occupation, scholarship_status, residence_type, school_type, gender, single_parent_household, academic_year 
+Excluded: student_id, survey_date, grade_class, at_risk_flag, grade_change (derived from or unrelated to the response), family_income_bracket (continuous income used), age, num_siblings 
+--- Sample sizes (no train/test split; all complete cases used) ---
+                              stage  rows
+1                          raw rows 12025
+2         after removing duplicates 12000
+3 complete cases used for modelling  8785
+
+
+==============================================================================
+01 MISSING DATA COMPARISON (all 12,000 rows)
+==============================================================================
+--- Welch t-test, dropped vs kept rows: final_grade_pct ---
+
+	Welch Two Sample t-test
+
+data:  d and k
+t = 1.0774, df = 5655.8, p-value = 0.2814
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+ -0.2141077  0.7365645
+sample estimates:
+mean of x mean of y 
+ 67.13571  66.87448 
+
+
+--- Welch t-test, dropped vs kept rows: annual_family_income_inr ---
+
+	Welch Two Sample t-test
+
+data:  d and k
+t = -0.35101, df = 4277.2, p-value = 0.7256
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+ -46673.09  32498.31
+sample estimates:
+mean of x mean of y 
+ 636644.5  643731.9 
+
+
+--- Welch t-test, dropped vs kept rows: previous_year_grade_pct ---
+
+	Welch Two Sample t-test
+
+data:  d and k
+t = 0.89484, df = 4880.4, p-value = 0.3709
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+ -0.2436131  0.6527621
+sample estimates:
+mean of x mean of y 
+ 62.48722  62.28264 
+
+
+--- Dropped vs kept rows ---
+                  variable n_kept    mean_kept n_dropped mean_dropped
+1          final_grade_pct   8785     66.87448      3215     67.13571
+2 annual_family_income_inr   8785 643731.90586      2495 636644.51623
+3  previous_year_grade_pct   8785     62.28264      2855     62.48722
+           t       df   p_value
+1  1.0773594 5655.824 0.2813657
+2 -0.3510096 4277.247 0.7255984
+3  0.8948445 4880.410 0.3709144
+
+
+==============================================================================
+02 EDA FEEDBACK
+==============================================================================
+--- Variable levels and ranges (counts in variable_levels.csv) ---
+                     variable                            type n_missing
+1                  student_id                      Identifier         0
+2               academic_year                         Nominal         0
+3                 survey_date                            Date         0
+4                         age                        Discrete         0
+5                      gender                         Nominal         0
+6                 grade_level                        Discrete         0
+7                 school_type                         Nominal         0
+8              residence_type                         Nominal         0
+9                 family_size                        Discrete         0
+10               num_siblings                        Discrete         0
+11    single_parent_household                          Binary         0
+12      family_income_bracket                         Ordinal         0
+13   annual_family_income_inr                      Continuous       720
+14     father_education_level                         Ordinal       420
+15     mother_education_level                         Ordinal       360
+16          father_occupation                         Nominal       480
+17          mother_occupation                         Nominal       600
+18        has_internet_access                          Binary       180
+19     has_computer_or_laptop                          Binary         0
+20      distance_to_school_km                      Continuous       240
+21         scholarship_status                         Nominal         0
+22             extra_tutoring                          Binary         0
+23 parental_involvement_score                Ordinal (1 to 5)         0
+24       study_hours_per_week                      Continuous         0
+25        attendance_rate_pct                      Continuous       300
+26    previous_year_grade_pct                      Continuous       360
+27            final_grade_pct           Continuous (response)         0
+28                grade_class Ordinal (derived from response)         0
+29               at_risk_flag  Binary (derived from response)         0
+                                                                                                                                     levels_or_range
+1                                                                                                                                  12,000 unique IDs
+2                                                                                                         2021-2022; 2022-2023; 2023-2024; 2024-2025
+3                                                                                                  min 2025-03-01; median 2025-04-07; max 2025-05-14
+4                                                                                                                          min 10; median 14; max 18
+5                                                                                                                                Female; Male; Other
+6                                                                                                                            min 6; median 9; max 12
+7                                                                                                      Government; Government-Aided; Private-Unaided
+8                                                                                                                           Rural; Semi-Urban; Urban
+9                                                                                                                            min 2; median 5; max 10
+10                                                                                                                            min 0; median 2; max 8
+11                                                                                                                                           No; Yes
+12                                                                                                     Low; Lower-Middle; Middle; Upper-Middle; High
+13                                                                                                            min 60010; median 350606; max 19621800
+14                                          No Formal Education; Primary; Secondary; Higher Secondary; Bachelor's Degree; Master's Degree; Doctorate
+15                                          No Formal Education; Primary; Secondary; Higher Secondary; Bachelor's Degree; Master's Degree; Doctorate
+16            Unemployed; Business / Self-Employed; Clerical / Service; Managerial / Executive; Professional; Skilled Labor / Trade; Unskilled Labor
+17 Unemployed; Business / Self-Employed; Clerical / Service; Homemaker; Managerial / Executive; Professional; Skilled Labor / Trade; Unskilled Labor
+18                                                                                                                                           No; Yes
+19                                                                                                                                           No; Yes
+20                                                                                                                     min 0.2; median 2.8; max 31.2
+21                                                                                                                     No Scholarship; Full; Partial
+22                                                                                                                                           No; Yes
+23                                                                                                                                     1; 2; 3; 4; 5
+24                                                                                                                        min 0; median 14.3; max 65
+25                                                                                                                      min 57.8; median 86; max 100
+26                                                                                                                    min 23.5; median 62.2; max 100
+27                                                                                                                     min 2.8; median 67.3; max 100
+28                                                                                                                                     A; B; C; D; F
+29                                                                                                                                           No; Yes
+
+--- Hypothesis tests from eda.R ---
+   test_id                                  variables statistic_name
+1    EDA01                            final_grade_pct              W
+2    EDA02           final_grade_pct by academic_year              F
+3    EDA03                  final_grade_pct by gender              F
+4    EDA04             final_grade_pct by school_type              F
+5    EDA05          final_grade_pct by residence_type              F
+6    EDA06   final_grade_pct by family_income_bracket              F
+7    EDA07  final_grade_pct by father_education_level              F
+8    EDA08  final_grade_pct by mother_education_level              F
+9    EDA09       final_grade_pct by father_occupation              F
+10   EDA10       final_grade_pct by mother_occupation              F
+11   EDA11      final_grade_pct by scholarship_status              F
+12   EDA12 final_grade_pct by single_parent_household              F
+13   EDA13     final_grade_pct by has_internet_access              F
+14   EDA14  final_grade_pct by has_computer_or_laptop              F
+15   EDA15          final_grade_pct by extra_tutoring              F
+16   EDA16     final_grade_pct by has_internet_access              t
+17   EDA17  final_grade_pct by has_computer_or_laptop              t
+18   EDA18          final_grade_pct by extra_tutoring              t
+19   EDA19 final_grade_pct by single_parent_household              t
+20   EDA20        family_income_bracket x grade_class      X-squared
+21   EDA21       family_income_bracket x at_risk_flag      X-squared
+22   EDA22        family_income_bracket x school_type      X-squared
+     statistic       df       p_value       p_holm effect_size
+1     0.971030       NA  1.198598e-30           NA          NA
+2     0.378240 3, 11996  7.687002e-01           NA   9.458e-05
+3     0.475790 2, 11997  6.214071e-01           NA   7.931e-05
+4     0.037125 2, 11997  9.635554e-01           NA   6.189e-06
+5    11.902000 2, 11997  6.856202e-06           NA   1.980e-03
+6   403.290000 4, 11995  0.000000e+00 0.000000e+00   1.185e-01
+7   224.030000 6, 11573 1.297382e-271           NA   1.041e-01
+8   222.780000 6, 11633 3.117154e-270           NA   1.031e-01
+9    14.254000 6, 11513  2.967574e-16           NA   7.374e-03
+10   29.475000 7, 11392  1.265359e-40           NA   1.779e-02
+11   20.375000 2, 11997  1.466770e-09           NA   3.385e-03
+12    7.073600 1, 11998  7.833256e-03           NA   5.892e-04
+13  323.710000 1, 11818  2.015105e-71           NA   2.666e-02
+14  297.100000 1, 11998  8.718285e-66           NA   2.416e-02
+15  171.050000 1, 11998  8.038451e-39           NA   1.406e-02
+16   17.985000 11760.07  2.304185e-71 6.912555e-71   3.310e-01
+17   17.123000 10486.54  7.548890e-65           NA   3.192e-01
+18   12.798000  4394.41  7.632092e-37           NA   2.836e-01
+19   -2.723300  2305.85  6.512742e-03           NA  -6.994e-02
+20 1821.300000       16  0.000000e+00           NA   1.948e-01
+21    2.685500        4  6.117544e-01 6.117544e-01   1.496e-02
+22   12.825000        8  1.180200e-01 2.360400e-01   2.312e-02
+
+
+==============================================================================
+03 MODEL BUILDING
+==============================================================================
+Rows with complete data on all candidate variables (all used for fitting): 8785 
+--- M_full: all candidate predictors, income in lakh ---
+
+Call:
+lm(formula = f_full, data = model_df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-77.237  -5.063   0.513   6.076  29.068 
+
+Coefficients:
+                                           Estimate Std. Error t value Pr(>|t|)
+(Intercept)                               24.879364   1.468455  16.943  < 2e-16
+previous_year_grade_pct                    0.428477   0.010800  39.672  < 2e-16
+income_lakh                                0.074958   0.012826   5.844 5.27e-09
+father_edu_rank                            0.691600   0.087094   7.941 2.26e-15
+mother_edu_rank                            0.671995   0.086039   7.810 6.36e-15
+study_hours_per_week                       0.175494   0.021933   8.001 1.39e-15
+attendance_rate_pct                        0.090830   0.014041   6.469 1.04e-10
+parental_involvement_score                -0.107498   0.116236  -0.925 0.355082
+distance_to_school_km                      0.005345   0.034104   0.157 0.875472
+grade_level                               -0.017945   0.051485  -0.349 0.727438
+family_size                               -0.270590   0.073765  -3.668 0.000246
+has_internet_accessYes                     1.491260   0.218250   6.833 8.88e-12
+has_computer_or_laptopYes                  1.440924   0.216092   6.668 2.75e-11
+extra_tutoringYes                          1.069834   0.248829   4.299 1.73e-05
+father_occupationBusiness / Self-Employed -1.178160   0.377590  -3.120 0.001813
+father_occupationClerical / Service       -0.845155   0.364360  -2.320 0.020388
+father_occupationManagerial / Executive   -1.247709   0.398414  -3.132 0.001744
+father_occupationProfessional             -0.639134   0.373536  -1.711 0.087110
+father_occupationSkilled Labor / Trade    -1.109646   0.355968  -3.117 0.001831
+father_occupationUnskilled Labor          -0.575699   0.386864  -1.488 0.136756
+mother_occupationBusiness / Self-Employed  0.093565   0.407364   0.230 0.818342
+mother_occupationClerical / Service        0.598245   0.411677   1.453 0.146207
+mother_occupationHomemaker                 0.778001   0.375222   2.073 0.038160
+mother_occupationManagerial / Executive    0.941085   0.433277   2.172 0.029881
+mother_occupationProfessional              0.308309   0.407431   0.757 0.449241
+mother_occupationSkilled Labor / Trade     0.375363   0.392794   0.956 0.339290
+mother_occupationUnskilled Labor           0.096506   0.420576   0.229 0.818516
+scholarship_statusFull                     3.006718   0.395008   7.612 2.98e-14
+scholarship_statusPartial                  1.091407   0.299295   3.647 0.000267
+residence_typeSemi-Urban                  -0.526016   0.299247  -1.758 0.078817
+residence_typeUrban                       -0.103767   0.288053  -0.360 0.718678
+school_typeGovernment-Aided                0.015195   0.276173   0.055 0.956123
+school_typePrivate-Unaided                -0.069235   0.230157  -0.301 0.763562
+genderMale                                -0.309199   0.207398  -1.491 0.136037
+genderOther                               -0.796522   0.629927  -1.264 0.206096
+single_parent_householdYes                -0.995206   0.297207  -3.349 0.000816
+academic_year2022-2023                     0.137112   0.324046   0.423 0.672214
+academic_year2023-2024                     0.109028   0.311859   0.350 0.726643
+academic_year2024-2025                     0.163809   0.303086   0.540 0.588886
+                                             
+(Intercept)                               ***
+previous_year_grade_pct                   ***
+income_lakh                               ***
+father_edu_rank                           ***
+mother_edu_rank                           ***
+study_hours_per_week                      ***
+attendance_rate_pct                       ***
+parental_involvement_score                   
+distance_to_school_km                        
+grade_level                                  
+family_size                               ***
+has_internet_accessYes                    ***
+has_computer_or_laptopYes                 ***
+extra_tutoringYes                         ***
+father_occupationBusiness / Self-Employed ** 
+father_occupationClerical / Service       *  
+father_occupationManagerial / Executive   ** 
+father_occupationProfessional             .  
+father_occupationSkilled Labor / Trade    ** 
+father_occupationUnskilled Labor             
+mother_occupationBusiness / Self-Employed    
+mother_occupationClerical / Service          
+mother_occupationHomemaker                *  
+mother_occupationManagerial / Executive   *  
+mother_occupationProfessional                
+mother_occupationSkilled Labor / Trade       
+mother_occupationUnskilled Labor             
+scholarship_statusFull                    ***
+scholarship_statusPartial                 ***
+residence_typeSemi-Urban                  .  
+residence_typeUrban                          
+school_typeGovernment-Aided                  
+school_typePrivate-Unaided                   
+genderMale                                   
+genderOther                                  
+single_parent_householdYes                ***
+academic_year2022-2023                       
+academic_year2023-2024                       
+academic_year2024-2025                       
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 9.566 on 8746 degrees of freedom
+Multiple R-squared:  0.3297,	Adjusted R-squared:  0.3268 
+F-statistic: 113.2 on 38 and 8746 DF,  p-value: < 2.2e-16
+
+
+M_full overall F(38, 8746) = 113.22, p = 0 
+--- Partial F-test: parents' education as factors vs rank scores ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    parental_involvement_score + distance_to_school_km + grade_level + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + father_occupation + mother_occupation + 
+    scholarship_status + residence_type + school_type + gender + 
+    single_parent_household + academic_year
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + study_hours_per_week + 
+    attendance_rate_pct + parental_involvement_score + distance_to_school_km + 
+    grade_level + family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + father_occupation + mother_occupation + 
+    scholarship_status + residence_type + school_type + gender + 
+    single_parent_household + academic_year + father_education_level + 
+    mother_education_level
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8746 800278                           
+2   8736 799183 10    1095.2 1.1972 0.2871
+
+--- VIF of M_full (GVIF_adj = GVIF^(1/(2*Df)), comparable to sqrt(VIF)) ---
+                         term     GVIF Df GVIF_adj
+3             father_edu_rank 1.680502  1 1.296342
+4             mother_edu_rank 1.652004  1 1.285303
+8       distance_to_school_km 1.427722  1 1.194873
+2                 income_lakh 1.402178  1 1.184136
+1     previous_year_grade_pct 1.277773  1 1.130386
+17             residence_type 1.551449  2 1.116052
+6         attendance_rate_pct 1.195204  1 1.093254
+5        study_hours_per_week 1.190171  1 1.090950
+7  parental_involvement_score 1.144338  1 1.069737
+11        has_internet_access 1.142932  1 1.069080
+12     has_computer_or_laptop 1.089804  1 1.043937
+13             extra_tutoring 1.050002  1 1.024696
+16         scholarship_status 1.069581  2 1.016959
+14          father_occupation 1.139778  6 1.010962
+10                family_size 1.019796  1 1.009849
+20    single_parent_household 1.019055  1 1.009482
+15          mother_occupation 1.133845  7 1.009013
+21              academic_year 1.012852  3 1.002131
+18                school_type 1.008364  2 1.002084
+9                 grade_level 1.003750  1 1.001873
+19                     gender 1.006848  2 1.001708
+
+--- Parental education and income correlations (all complete rows) ---
+                                pair         r
+1 father_edu_rank vs mother_edu_rank 0.5399673
+2     father_edu_rank vs income_lakh 0.3957935
+3     mother_edu_rank vs income_lakh 0.4031685
+
+--- Backward elimination paths ---
+         criterion step                    removed df_removed deviance_added
+1      AIC (k = 2)    0        (start: full model)         NA             NA
+2      AIC (k = 2)    1              academic_year          3      28.169909
+3      AIC (k = 2)    2          mother_occupation          7     849.601723
+4      AIC (k = 2)    3                school_type          2      10.194473
+5      AIC (k = 2)    4      distance_to_school_km          1       1.775376
+6      AIC (k = 2)    5                grade_level          1      11.304824
+7      AIC (k = 2)    6 parental_involvement_score          1      77.759164
+8      AIC (k = 2)    7                     gender          2     278.785671
+9      AIC (k = 2)    8             residence_type          2     333.118687
+10 BIC (k = log n)    0        (start: full model)         NA             NA
+11 BIC (k = log n)    1          mother_occupation          7     853.348727
+12 BIC (k = log n)    2          father_occupation          6    1484.006311
+13 BIC (k = log n)    3              academic_year          3      29.130100
+14 BIC (k = log n)    4                school_type          2      11.273945
+15 BIC (k = log n)    5                     gender          2     272.400870
+16 BIC (k = log n)    6             residence_type          2     314.325515
+17 BIC (k = log n)    7                grade_level          1      11.290216
+18 BIC (k = log n)    8      distance_to_school_km          1      21.099667
+19 BIC (k = log n)    9 parental_involvement_score          1      66.701087
+   resid_df resid_deviance criterion_value
+1      8746       800278.5        39715.16
+2      8749       800306.6        39709.47
+3      8756       801156.2        39704.79
+4      8758       801166.4        39700.91
+5      8759       801168.2        39698.93
+6      8760       801179.5        39697.05
+7      8761       801257.3        39695.90
+8      8763       801536.0        39694.96
+9      8765       801869.2        39694.61
+10     8746       800278.5        39991.32
+11     8753       801131.8        39937.11
+12     8759       802615.8        39898.89
+13     8762       802644.9        39871.96
+14     8764       802656.2        39853.92
+15     8766       802928.6        39838.74
+16     8768       803242.9        39824.02
+17     8769       803254.2        39815.06
+18     8770       803275.3        39806.21
+19     8771       803342.0        39797.86
+
+Dropped by AIC: parental_involvement_score, distance_to_school_km, grade_level, mother_occupation, residence_type, school_type, gender, academic_year 
+Dropped by BIC: parental_involvement_score, distance_to_school_km, grade_level, father_occupation, mother_occupation, residence_type, school_type, gender, academic_year 
+--- Partial F-test: add back parental_involvement_score to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    parental_involvement_score
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8770 803275  1    66.701 0.7282 0.3935
+
+--- Partial F-test: add back distance_to_school_km to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    distance_to_school_km
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8770 803326  1    16.366 0.1787 0.6725
+
+--- Partial F-test: add back grade_level to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    grade_level
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8770 803332  1    10.328 0.1127  0.737
+
+--- Partial F-test: add back father_occupation to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    father_occupation
+  Res.Df    RSS Df Sum of Sq      F  Pr(>F)  
+1   8771 803342                              
+2   8765 801869  6    1472.9 2.6832 0.01329 *
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+--- Partial F-test: add back mother_occupation to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    mother_occupation
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8764 802533  7    809.33 1.2626 0.2646
+
+--- Partial F-test: add back residence_type to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    residence_type
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8769 803021  2    320.82 1.7517 0.1735
+
+--- Partial F-test: add back school_type to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    school_type
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8769 803327  2    15.005 0.0819 0.9214
+
+--- Partial F-test: add back gender to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    gender
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8769 803072  2    270.47 1.4767 0.2285
+
+--- Partial F-test: add back academic_year to the BIC-selected model ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    academic_year
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8768 803311  3    31.088 0.1131 0.9525
+
+--- Partial F-test: all terms dropped by BIC, jointly ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    parental_involvement_score + distance_to_school_km + grade_level + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + father_occupation + mother_occupation + 
+    scholarship_status + residence_type + school_type + gender + 
+    single_parent_household + academic_year
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8746 800278 25    3063.6 1.3392 0.1199
+
+--- M_sel: BIC-selected model ---
+
+Call:
+lm(formula = final_grade_pct ~ previous_year_grade_pct + income_lakh + 
+    father_edu_rank + mother_edu_rank + study_hours_per_week + 
+    attendance_rate_pct + family_size + has_internet_access + 
+    has_computer_or_laptop + extra_tutoring + scholarship_status + 
+    single_parent_household, data = model_df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-77.072  -5.066   0.441   5.994  28.890 
+
+Coefficients:
+                           Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                24.26719    1.29002  18.811  < 2e-16 ***
+previous_year_grade_pct     0.43122    0.01078  39.998  < 2e-16 ***
+income_lakh                 0.07577    0.01276   5.937 3.02e-09 ***
+father_edu_rank             0.63408    0.08360   7.584 3.68e-14 ***
+mother_edu_rank             0.70785    0.08354   8.473  < 2e-16 ***
+study_hours_per_week        0.17168    0.02166   7.927 2.52e-15 ***
+attendance_rate_pct         0.08474    0.01325   6.395 1.69e-10 ***
+family_size                -0.26888    0.07369  -3.649 0.000265 ***
+has_internet_accessYes      1.46847    0.21359   6.875 6.61e-12 ***
+has_computer_or_laptopYes   1.40935    0.21264   6.628 3.61e-11 ***
+extra_tutoringYes           1.08087    0.24847   4.350 1.38e-05 ***
+scholarship_statusFull      3.02013    0.39454   7.655 2.14e-14 ***
+scholarship_statusPartial   1.06344    0.29884   3.559 0.000375 ***
+single_parent_householdYes -0.95235    0.29489  -3.229 0.001245 ** 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 9.57 on 8771 degrees of freedom
+Multiple R-squared:  0.3272,	Adjusted R-squared:  0.3262 
+F-statistic: 328.1 on 13 and 8771 DF,  p-value: < 2.2e-16
+
+
+--- Partial F-test: interaction has_internet_access:has_computer_or_laptop ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    has_internet_access:has_computer_or_laptop
+  Res.Df    RSS Df Sum of Sq      F  Pr(>F)  
+1   8771 803342                              
+2   8770 802946  1    396.31 4.3286 0.03751 *
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+--- Partial F-test: interaction previous_year_grade_pct:income_lakh ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    previous_year_grade_pct:income_lakh
+  Res.Df    RSS Df Sum of Sq      F  Pr(>F)  
+1   8771 803342                              
+2   8770 802889  1     453.1 4.9492 0.02613 *
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+--- Partial F-test: interaction extra_tutoring:income_lakh ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    income_lakh:extra_tutoring
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8770 803341  1    1.1636 0.0127 0.9103
+
+--- Partial F-test: interaction father_edu_rank:mother_edu_rank ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    father_edu_rank:mother_edu_rank
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8770 803302  1    40.191 0.4388 0.5077
+
+--- Interaction tests (keep if p < 0.05 and adjusted R-squared gain >= 0.001) ---
+                                 interaction          F    p_value
+1 has_internet_access:has_computer_or_laptop 4.32863297 0.03750529
+2        previous_year_grade_pct:income_lakh 4.94921116 0.02612792
+3                 extra_tutoring:income_lakh 0.01270247 0.91026683
+4            father_edu_rank:mother_edu_rank 0.43877963 0.50772947
+  adj_r2_without adj_r2_with          gain  keep
+1      0.3261565   0.3264121  2.556296e-04 FALSE
+2      0.3261565   0.3264597  3.032668e-04 FALSE
+3      0.3261565   0.3260806 -7.585896e-05 FALSE
+4      0.3261565   0.3261134 -4.311925e-05 FALSE
+
+--- M1: selected model, income in lakh, response untransformed ---
+
+Call:
+lm(formula = f_M1, data = model_df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-77.072  -5.066   0.441   5.994  28.890 
+
+Coefficients:
+                           Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                24.26719    1.29002  18.811  < 2e-16 ***
+previous_year_grade_pct     0.43122    0.01078  39.998  < 2e-16 ***
+income_lakh                 0.07577    0.01276   5.937 3.02e-09 ***
+father_edu_rank             0.63408    0.08360   7.584 3.68e-14 ***
+mother_edu_rank             0.70785    0.08354   8.473  < 2e-16 ***
+study_hours_per_week        0.17168    0.02166   7.927 2.52e-15 ***
+attendance_rate_pct         0.08474    0.01325   6.395 1.69e-10 ***
+family_size                -0.26888    0.07369  -3.649 0.000265 ***
+has_internet_accessYes      1.46847    0.21359   6.875 6.61e-12 ***
+has_computer_or_laptopYes   1.40935    0.21264   6.628 3.61e-11 ***
+extra_tutoringYes           1.08087    0.24847   4.350 1.38e-05 ***
+scholarship_statusFull      3.02013    0.39454   7.655 2.14e-14 ***
+scholarship_statusPartial   1.06344    0.29884   3.559 0.000375 ***
+single_parent_householdYes -0.95235    0.29489  -3.229 0.001245 ** 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 9.57 on 8771 degrees of freedom
+Multiple R-squared:  0.3272,	Adjusted R-squared:  0.3262 
+F-statistic: 328.1 on 13 and 8771 DF,  p-value: < 2.2e-16
+
+
+M1 overall F(13, 8771) = 328.05, p = 0 
+--- Type II ANOVA for M1 ---
+Anova Table (Type II tests)
+
+Response: final_grade_pct
+                        Sum Sq   Df  F value    Pr(>F)    
+previous_year_grade_pct 146528    1 1599.812 < 2.2e-16 ***
+income_lakh               3228    1   35.242 3.022e-09 ***
+father_edu_rank           5269    1   57.522 3.683e-14 ***
+mother_edu_rank           6575    1   71.792 < 2.2e-16 ***
+study_hours_per_week      5755    1   62.836 2.522e-15 ***
+attendance_rate_pct       3745    1   40.890 1.693e-10 ***
+family_size               1219    1   13.312 0.0002652 ***
+has_internet_access       4329    1   47.269 6.613e-12 ***
+has_computer_or_laptop    4023    1   43.928 3.608e-11 ***
+extra_tutoring            1733    1   18.924 1.376e-05 ***
+scholarship_status        5928    2   32.360 9.946e-15 ***
+single_parent_household    955    1   10.429 0.0012448 ** 
+Residuals               803342 8771                       
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+
+==============================================================================
+04 SKEWNESS AND MODEL FAILURE
+==============================================================================
+--- M2: M1 with log10(income) in place of income ---
+
+Call:
+lm(formula = f_M2, data = model_df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-77.171  -5.115   0.509   6.019  28.306 
+
+Coefficients:
+                           Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                13.48587    1.81971   7.411 1.37e-13 ***
+previous_year_grade_pct     0.42706    0.01082  39.471  < 2e-16 ***
+log10_income                2.30253    0.32462   7.093 1.41e-12 ***
+father_edu_rank             0.57186    0.08490   6.736 1.74e-11 ***
+mother_edu_rank             0.63876    0.08513   7.503 6.84e-14 ***
+study_hours_per_week        0.16504    0.02170   7.606 3.12e-14 ***
+attendance_rate_pct         0.07732    0.01335   5.791 7.22e-09 ***
+family_size                -0.27470    0.07364  -3.730 0.000192 ***
+has_internet_accessYes      1.40565    0.21400   6.568 5.38e-11 ***
+has_computer_or_laptopYes   1.28754    0.21443   6.005 1.99e-09 ***
+extra_tutoringYes           0.97607    0.24945   3.913 9.19e-05 ***
+scholarship_statusFull      3.26306    0.39740   8.211 2.50e-16 ***
+scholarship_statusPartial   1.30567    0.30296   4.310 1.65e-05 ***
+single_parent_householdYes -0.95433    0.29464  -3.239 0.001204 ** 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 9.562 on 8771 degrees of freedom
+Multiple R-squared:  0.3283,	Adjusted R-squared:  0.3273 
+F-statistic: 329.8 on 13 and 8771 DF,  p-value: < 2.2e-16
+
+
+--- Skewness and excess kurtosis (all complete rows) ---
+                     quantity      kind    skewness excess_kurtosis
+1             final_grade_pct  response -0.52141823      1.61201932
+2     previous_year_grade_pct predictor  0.05007176     -0.03531913
+3    annual_family_income_inr predictor  4.77999190     43.97095279
+4                log10_income predictor  0.43243639      0.02332821
+5        study_hours_per_week predictor  2.17182370     18.04679476
+6         attendance_rate_pct predictor -0.16629658     -0.47877966
+7       distance_to_school_km predictor  2.03169555      5.52481905
+8             father_edu_rank predictor  0.15509853     -0.75422481
+9             mother_edu_rank predictor  0.13107382     -0.74176896
+10 parental_involvement_score predictor -0.09242322     -0.36319291
+11                grade_level predictor  0.01506123     -1.23293110
+12                family_size predictor  0.14784695     -0.25378625
+13               residuals M1 residuals -1.37212639      6.40182225
+14               residuals M2 residuals -1.38737039      6.48417978
+
+--- Partial F-test: curvature (squared term) for income_lakh ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    I(income_lakh^2)
+  Res.Df    RSS Df Sum of Sq      F   Pr(>F)   
+1   8771 803342                                
+2   8770 802448  1    894.39 9.7748 0.001775 **
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+--- Partial F-test: curvature (squared term) for study_hours_per_week ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    I(study_hours_per_week^2)
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8770 803340  1    2.3382 0.0255 0.8731
+
+--- Partial F-test: curvature (squared term) for distance_to_school_km ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    distance_to_school_km
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    distance_to_school_km + I(distance_to_school_km^2)
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8770 803326                           
+2   8769 803285  1    40.971 0.4473 0.5037
+
+--- Partial F-test: curvature (squared term) for previous_year_grade_pct ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    I(previous_year_grade_pct^2)
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8770 803338  1    3.8212 0.0417 0.8382
+
+--- Partial F-test: curvature (squared term) for attendance_rate_pct ---
+Analysis of Variance Table
+
+Model 1: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+Model 2: final_grade_pct ~ previous_year_grade_pct + income_lakh + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household + 
+    I(attendance_rate_pct^2)
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1   8771 803342                           
+2   8770 803283  1    58.702 0.6409 0.4234
+
+--- Curvature tests ---
+                 variable in_M1          F     p_value       coef_x2
+1             income_lakh  TRUE 9.77480615 0.001774977 -0.0007850674
+2    study_hours_per_week  TRUE 0.02552607 0.873066884 -0.0001644348
+3   distance_to_school_km FALSE 0.44726159 0.503655863 -0.0029062954
+4 previous_year_grade_pct  TRUE 0.04171596 0.838166894  0.0001312962
+5     attendance_rate_pct  TRUE 0.64089188 0.423409705  0.0010604126
+
+--- Influence summary for M1 (thresholds: 2p/n, 4/n, |r| > 3) ---
+  model                  criterion n_flagged pct_of_rows
+1    M1                 hat > 2p/n       267    3.039271
+2    M1             Cook's D > 4/n       316    3.597040
+3    M1 |studentised residual| > 3       111    1.263517
+4    M1       all rows (base rate)      8785  100.000000
+  pct_flagged_in_top1_income pct_flagged_in_top5_income
+1                       32.6                       54.7
+2                        2.8                        9.8
+3                        0.0                        5.4
+4                        1.0                        5.0
+  pct_flagged_in_top1_study pct_flagged_in_top5_study
+1                      13.9                      24.3
+2                       3.8                       8.2
+3                       0.0                       3.6
+4                       1.0                       5.1
+  pct_flagged_in_top1_distance pct_flagged_in_top5_distance
+1                          1.1                          7.1
+2                          2.2                          8.9
+3                          1.8                          3.6
+4                          1.0                          5.1
+  pct_flagged_in_f_grade
+1                    0.4
+2                   41.1
+3                   94.6
+4                    1.8
+
+--- 20 most influential rows (Cook's distance, M1) ---
+      row_id         hat        cook     rstud high_lev high_cook big_rstud
+5126    5126 0.041095011 0.014387538 -2.168414     TRUE      TRUE     FALSE
+4953    4953 0.003222469 0.011442656 -7.058911     TRUE      TRUE      TRUE
+7355    7355 0.002600604 0.008815881 -6.898341    FALSE      TRUE      TRUE
+7619    7619 0.058775215 0.008216888 -1.357338     TRUE      TRUE     FALSE
+7729    7729 0.002134782 0.007607098 -7.075285    FALSE      TRUE      TRUE
+6087    6087 0.002617204 0.006995428 -6.121876    FALSE      TRUE      TRUE
+11926  11926 0.001458117 0.006774440 -8.088666    FALSE      TRUE      TRUE
+9183    9183 0.002542398 0.006063618 -5.781717    FALSE      TRUE      TRUE
+2171    2171 0.002444102 0.005848004 -5.791364    FALSE      TRUE      TRUE
+4203    4203 0.002867966 0.005704656 -5.277544    FALSE      TRUE      TRUE
+11078  11078 0.003123435 0.005635383 -5.024927    FALSE      TRUE      TRUE
+3680    3680 0.002274090 0.005551213 -5.850337    FALSE      TRUE      TRUE
+601      601 0.010779248 0.005545945 -2.670274     TRUE      TRUE     FALSE
+8976    8976 0.001679568 0.004959484 -6.438991    FALSE      TRUE      TRUE
+5310    5310 0.001858093 0.004744930 -5.985520    FALSE      TRUE      TRUE
+9131    9131 0.001438168 0.004582592 -6.690879    FALSE      TRUE      TRUE
+7325    7325 0.001504279 0.004054233 -6.150880    FALSE      TRUE      TRUE
+2632    2632 0.001249231 0.004022922 -6.727209    FALSE      TRUE      TRUE
+1996    1996 0.002318071 0.003989723 -4.909524    FALSE      TRUE      TRUE
+10175  10175 0.009398270 0.003965763 -2.419765     TRUE      TRUE     FALSE
+      final_grade_pct previous_year_grade_pct income_lakh study_hours_per_week
+5126             71.9                    82.0   164.58631                 20.1
+4953             11.7                    81.9    28.80751                  7.6
+7355             12.6                    74.0    37.14114                 15.7
+7619             79.2                    73.5   196.21849                 18.3
+7729             10.5                    80.8     9.62816                  8.5
+6087             17.0                    85.2     6.03571                  8.0
+11926             2.8                    83.2     7.50534                 13.6
+9183             11.1                    65.6     1.88248                  9.4
+2171             14.4                    66.5     3.37049                 18.7
+4203             20.0                    58.1     6.48122                 23.4
+11078            24.6                    60.7     5.67396                 24.0
+3680             20.0                    89.5     0.76542                 11.3
+601              65.9                    83.9    50.30570                 57.6
+8976             21.3                    86.5    27.58819                 19.4
+5310             20.8                    68.6    30.94862                 13.7
+9131             12.2                    73.7     5.02290                 15.6
+7325             10.2                    59.1     8.53669                 15.2
+2632              8.2                    68.4     7.80479                 14.8
+1996             15.1                    55.5     0.67036                 17.1
+10175            61.0                    77.8     3.40812                 55.1
+      attendance_rate_pct distance_to_school_km father_edu_rank mother_edu_rank
+5126                 85.3                   0.7               6               6
+4953                 93.6                   1.2               7               5
+7355                 82.2                   0.3               7               7
+7619                 98.0                   0.4               6               6
+7729                 88.7                   3.8               5               4
+6087                 73.0                   6.1               3               3
+11926                96.4                   0.9               6               6
+9183                 95.9                   2.1               2               2
+2171                 79.8                   6.0               2               5
+4203                 96.0                   2.0               4               4
+11078                97.5                   2.6               3               6
+3680                100.0                   2.3               2               4
+601                  89.4                   2.7               6               6
+8976                 84.0                   5.5               5               6
+5310                 93.2                   3.8               6               6
+9131                 96.0                   3.2               5               5
+7325                 92.1                   5.4               5               6
+2632                 96.0                   2.9               6               5
+1996                 84.8                   1.8               4               4
+10175                84.0                   0.6               5               7
+        fitted  residual
+5126  92.21721 -20.31721
+4953  78.96002 -67.26002
+7355  78.35890 -65.75890
+7619  91.80200 -12.60200
+7729  77.95193 -67.45193
+6087  75.39019 -58.39019
+11926 79.87198 -77.07198
+9183  66.26052 -55.16052
+2171  69.65494 -55.25494
+4203  70.35819 -50.35819
+11078 72.54867 -47.94867
+3680  75.82017 -55.82017
+601   91.30835 -25.40835
+8976  82.72980 -61.42980
+5310  77.91671 -57.11671
+9131  76.02862 -63.82862
+7325  68.89837 -58.69837
+2632  72.37949 -64.17949
+1996  61.96945 -46.86945
+10175 84.04243 -23.04243
+
+--- Residuals by decile (M1 and M2) ---
+   model              variable decile   n    x_min     x_max   mean_resid
+1     M1           income_lakh      1 879  0.60086   0.98394 -0.781738638
+2     M1           income_lakh      2 879  0.98395   1.62877 -0.048072255
+3     M1           income_lakh      3 879  1.63003   2.17452 -0.329172364
+4     M1           income_lakh      4 879  2.17477   2.76095  0.230043895
+5     M1           income_lakh      5 879  2.76144   3.48673  0.158450169
+6     M1           income_lakh      6 878  3.48887   4.49346  0.147358703
+7     M1           income_lakh      7 878  4.49439   5.80281 -0.382393002
+8     M1           income_lakh      8 878  5.80287   7.96854  0.268523835
+9     M1           income_lakh      9 878  7.96911  13.34582  0.264163263
+10    M1           income_lakh     10 878 13.35260 196.21849  0.473713947
+11    M1  study_hours_per_week      1 879  0.00000   8.70000  0.134214850
+12    M1  study_hours_per_week      2 879  8.70000  10.70000 -0.076977182
+13    M1  study_hours_per_week      3 879 10.70000  12.00000  0.122811147
+14    M1  study_hours_per_week      4 879 12.00000  13.10000 -0.093187543
+15    M1  study_hours_per_week      5 879 13.10000  14.30000  0.107494032
+16    M1  study_hours_per_week      6 878 14.30000  15.40000 -0.178343472
+17    M1  study_hours_per_week      7 878 15.40000  16.60000 -0.219589898
+18    M1  study_hours_per_week      8 878 16.60000  18.00000 -0.005137197
+19    M1  study_hours_per_week      9 878 18.00000  20.00000  0.041377861
+20    M1  study_hours_per_week     10 878 20.00000  63.70000  0.167116042
+21    M1 distance_to_school_km      1 879  0.20000   0.80000 -0.209401810
+22    M1 distance_to_school_km      2 879  0.80000   1.20000 -0.236948065
+23    M1 distance_to_school_km      3 879  1.20000   1.70000  0.057737813
+24    M1 distance_to_school_km      4 879  1.70000   2.20000 -0.319230636
+25    M1 distance_to_school_km      5 879  2.20000   2.70000  0.510462087
+26    M1 distance_to_school_km      6 878  2.70000   3.40000 -0.081528869
+27    M1 distance_to_school_km      7 878  3.40000   4.40000  0.356783839
+28    M1 distance_to_school_km      8 878  4.40000   5.90000 -0.066675628
+29    M1 distance_to_school_km      9 878  6.00000   8.60000 -0.311098504
+30    M1 distance_to_school_km     10 878  8.60000  31.20000  0.300124580
+31    M1          fitted value      1 879 43.99611  58.64103 -0.172739439
+32    M1          fitted value      2 879 58.64587  61.23917 -0.179875275
+33    M1          fitted value      3 879 61.23953  63.25869  0.468891901
+34    M1          fitted value      4 879 63.26089  64.93674  0.025946698
+35    M1          fitted value      5 879 64.93714  66.57997  0.372253385
+36    M1          fitted value      6 878 66.58098  68.21030  0.505826644
+37    M1          fitted value      7 878 68.21060  70.03407 -0.651448552
+38    M1          fitted value      8 878 70.03442  72.34445 -0.444833637
+39    M1          fitted value      9 878 72.34553  75.74219 -0.083771789
+40    M1          fitted value     10 878 75.74510  98.70834  0.159164100
+41    M2           income_lakh      1 879  0.60086   0.98394  0.086109324
+42    M2           income_lakh      2 879  0.98395   1.62877  0.380522488
+43    M2           income_lakh      3 879  1.63003   2.17452 -0.148778559
+44    M2           income_lakh      4 879  2.17477   2.76095  0.224414568
+45    M2           income_lakh      5 879  2.76144   3.48673  0.003928778
+46    M2           income_lakh      6 878  3.48887   4.49346 -0.051998816
+47    M2           income_lakh      7 878  4.49439   5.80281 -0.740608161
+48    M2           income_lakh      8 878  5.80287   7.96854 -0.176288438
+49    M2           income_lakh      9 878  7.96911  13.34582 -0.202521762
+50    M2           income_lakh     10 878 13.35260 196.21849  0.624598485
+51    M2  study_hours_per_week      1 879  0.00000   8.70000  0.176190686
+52    M2  study_hours_per_week      2 879  8.70000  10.70000 -0.055577761
+53    M2  study_hours_per_week      3 879 10.70000  12.00000  0.122851123
+54    M2  study_hours_per_week      4 879 12.00000  13.10000 -0.091552532
+55    M2  study_hours_per_week      5 879 13.10000  14.30000  0.111358380
+56    M2  study_hours_per_week      6 878 14.30000  15.40000 -0.203352827
+57    M2  study_hours_per_week      7 878 15.40000  16.60000 -0.252887427
+58    M2  study_hours_per_week      8 878 16.60000  18.00000 -0.031708227
+59    M2  study_hours_per_week      9 878 18.00000  20.00000  0.031839494
+60    M2  study_hours_per_week     10 878 20.00000  63.70000  0.192539238
+61    M2 distance_to_school_km      1 879  0.20000   0.80000 -0.147934320
+62    M2 distance_to_school_km      2 879  0.80000   1.20000 -0.230847398
+63    M2 distance_to_school_km      3 879  1.20000   1.70000  0.067698525
+64    M2 distance_to_school_km      4 879  1.70000   2.20000 -0.315679255
+65    M2 distance_to_school_km      5 879  2.20000   2.70000  0.516887201
+66    M2 distance_to_school_km      6 878  2.70000   3.40000 -0.057783589
+67    M2 distance_to_school_km      7 878  3.40000   4.40000  0.333153968
+68    M2 distance_to_school_km      8 878  4.40000   5.90000 -0.101557403
+69    M2 distance_to_school_km      9 878  6.00000   8.60000 -0.311625764
+70    M2 distance_to_school_km     10 878  8.60000  31.20000  0.247813178
+71    M2          fitted value      1 879 43.43174  58.54744 -0.039940329
+72    M2          fitted value      2 879 58.54757  61.16287 -0.011323828
+73    M2          fitted value      3 879 61.16336  63.25672  0.207064922
+74    M2          fitted value      4 879 63.25807  64.99597  0.162125933
+75    M2          fitted value      5 879 64.99634  66.70393  0.374750856
+76    M2          fitted value      6 878 66.70588  68.33335  0.617164765
+77    M2          fitted value      7 878 68.33347  70.17602 -1.126085329
+78    M2          fitted value      8 878 70.17951  72.46250 -0.413930091
+79    M2          fitted value      9 878 72.46257  75.75712 -0.179339848
+80    M2          fitted value     10 878 75.76324  98.35161  0.408724023
+    sd_resid      rmse
+1   8.722535  8.752552
+2   8.477683  8.472996
+3   9.582286  9.582490
+4   8.831735  8.829707
+5   9.408056  9.404038
+6   9.630079  9.625721
+7   9.821691  9.823541
+8  10.508000 10.505446
+9  10.580602 10.577874
+10  9.816082  9.821920
+11  9.342932  9.338581
+12  9.217575  9.212651
+13  9.042648  9.038337
+14  9.392001  9.387120
+15  9.617717  9.612846
+16  9.953708  9.949636
+17 10.187048 10.183613
+18  9.475208  9.469812
+19  9.847776  9.842253
+20  9.539512  9.535543
+21 10.068642 10.065092
+22 10.015454 10.012559
+23  9.391617  9.386451
+24  9.658686  9.658468
+25  9.044362  9.053618
+26  9.419625  9.414613
+27  9.201656  9.203333
+28 10.019591 10.014106
+29  9.877550  9.876824
+30  8.851592  8.851639
+31  8.264244  8.261348
+32  8.456974  8.454076
+33  8.933790  8.941010
+34  9.138346  9.133183
+35  9.291452  9.293623
+36  9.136229  9.145025
+37 10.336697 10.351328
+38 10.074357 10.078440
+39 10.664017 10.658272
+40 10.919271 10.914211
+41  8.720788  8.716252
+42  8.473494  8.477217
+43  9.578893  9.574598
+44  8.837725  8.835546
+45  9.409370  9.404017
+46  9.625267  9.619925
+47  9.815038  9.837365
+48 10.500964 10.496463
+49 10.576158 10.572074
+50  9.766705  9.781104
+51  9.318755  9.315119
+52  9.215835  9.210759
+53  9.015254  9.010962
+54  9.391237  9.386339
+55  9.613968  9.609143
+56  9.976413  9.972804
+57 10.172769 10.170118
+58  9.488094  9.482742
+59  9.820303  9.814760
+60  9.517976  9.514503
+61 10.047049 10.042422
+62 10.003425 10.000397
+63  9.391035  9.385936
+64  9.674454  9.674101
+65  9.032978  9.042623
+66  9.423983  9.418792
+67  9.202725  9.203514
+68  9.983475  9.978305
+69  9.903976  9.903238
+70  8.805284  8.803757
+71  8.088701  8.084197
+72  8.831608  8.826590
+73  8.893611  8.890962
+74  8.897460  8.893875
+75  9.282454  9.284738
+76  8.983811  8.999879
+77 10.552019 10.605959
+78 10.015460 10.018310
+79 10.635238 10.630693
+80 10.883460 10.884937
+
+--- Income coefficient with and without the top 1% of incomes ---
+  model  income_term n_all n_without_top1   coef_all coef_without_top1
+1    M1  income_lakh  8785           8697 0.07577257        0.09435541
+2    M2 log10_income  8785           8697 2.30252816        2.20655559
+  coef_pct_change    t_all t_without_top1   t_change
+1       24.524491 5.936506       5.711757 -0.2247484
+2       -4.168139 7.092982       6.593217 -0.4997656
+
+--- Residuals below -3 residual SDs that belong to F-grade students ---
+  model n_below_minus3sd n_f_grade pct_f_grade
+1    M1              110       105    95.45455
+2    M2              107       102    95.32710
+
+--- RESET test, M1 ---
+
+	RESET test
+
+data:  fit
+RESET = 0.63956, df1 = 2, df2 = 8769, p-value = 0.5275
+
+
+--- RESET test, M2 ---
+
+	RESET test
+
+data:  fit
+RESET = 3.1711, df1 = 2, df2 = 8769, p-value = 0.042
+
+
+
+==============================================================================
+05 TRANSFORMATIONS
+==============================================================================
+--- Box-Cox: lambda-hat and 95% CI ---
+  model lambda_hat ci_lower ci_upper lambda1_in_ci loglik_max loglik_at_1
+1    M1       1.98     1.91     2.04         FALSE  -22545.36   -22961.09
+2    M2       1.97     1.90     2.04         FALSE  -22540.28   -22953.58
+  LR_stat_lambda1     p_lambda1
+1        831.4649 7.783883e-183
+2        826.5900 8.933585e-182
+
+Box-Cox lambda for M3 (lambda-hat of M1 rounded to the nearest 0.25): 2 
+--- M3: M1 with Box-Cox response, lambda = 2 ---
+
+Call:
+lm(formula = reformulate(m1_terms, response = "y_bc"), data = model_df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-3185.8  -369.5   -12.3   373.6  2220.6 
+
+Coefficients:
+                            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                -605.3290    80.7986  -7.492 7.45e-14 ***
+previous_year_grade_pct      29.4654     0.6753  43.636  < 2e-16 ***
+income_lakh                   5.9657     0.7994   7.462 9.31e-14 ***
+father_edu_rank              42.1372     5.2364   8.047 9.59e-16 ***
+mother_edu_rank              48.0662     5.2325   9.186  < 2e-16 ***
+study_hours_per_week         12.0234     1.3565   8.863  < 2e-16 ***
+attendance_rate_pct           5.7288     0.8301   6.902 5.50e-12 ***
+family_size                 -18.4510     4.6157  -3.997 6.46e-05 ***
+has_internet_accessYes       99.6045    13.3778   7.446 1.06e-13 ***
+has_computer_or_laptopYes    96.6590    13.3186   7.257 4.28e-13 ***
+extra_tutoringYes            75.1874    15.5623   4.831 1.38e-06 ***
+scholarship_statusFull      207.4880    24.7112   8.397  < 2e-16 ***
+scholarship_statusPartial    70.0803    18.7175   3.744 0.000182 ***
+single_parent_householdYes  -68.1256    18.4703  -3.688 0.000227 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 599.4 on 8771 degrees of freedom
+Multiple R-squared:  0.3698,	Adjusted R-squared:  0.3689 
+F-statistic: 395.9 on 13 and 8771 DF,  p-value: < 2.2e-16
+
+
+--- M4: M1 with log(final grade) ---
+
+Call:
+lm(formula = reformulate(m1_terms, response = "y_log"), data = model_df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-3.3466 -0.0672  0.0202  0.0996  0.3873 
+
+Coefficients:
+                             Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                 3.5569023  0.0242545 146.649  < 2e-16 ***
+previous_year_grade_pct     0.0063638  0.0002027  31.395  < 2e-16 ***
+income_lakh                 0.0010030  0.0002400   4.180 2.95e-05 ***
+father_edu_rank             0.0096353  0.0015719   6.130 9.18e-10 ***
+mother_edu_rank             0.0103093  0.0015707   6.563 5.56e-11 ***
+study_hours_per_week        0.0025692  0.0004072   6.309 2.94e-10 ***
+attendance_rate_pct         0.0012309  0.0002492   4.940 7.95e-07 ***
+family_size                -0.0039106  0.0013856  -2.822  0.00478 ** 
+has_internet_accessYes      0.0216794  0.0040158   5.398 6.90e-08 ***
+has_computer_or_laptopYes   0.0207938  0.0039980   5.201 2.03e-07 ***
+extra_tutoringYes           0.0150749  0.0046716   3.227  0.00126 ** 
+scholarship_statusFull      0.0442714  0.0074179   5.968 2.49e-09 ***
+scholarship_statusPartial   0.0168871  0.0056187   3.006  0.00266 ** 
+single_parent_householdYes -0.0133672  0.0055445  -2.411  0.01593 *  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.1799 on 8771 degrees of freedom
+Multiple R-squared:  0.2286,	Adjusted R-squared:  0.2274 
+F-statistic: 199.9 on 13 and 8771 DF,  p-value: < 2.2e-16
+
+
+--- Model comparison (AIC, BIC and R-squared comparable only within the same response: M1 vs M2) ---
+    model                        response    n n_params r_squared adj_r_squared
+BP     M1 final_grade_pct (untransformed) 8785       14 0.3271537     0.3261565
+BP1    M2 final_grade_pct (untransformed) 8785       14 0.3283031     0.3273075
+BP2    M3             Box-Cox, lambda = 2 8785       14 0.3698001     0.3688660
+BP3    M4            log(final_grade_pct) 8785       14 0.2285630     0.2274196
+    residual_se        AIC       BIC rmse_pct  mae_pct resid_skewness
+BP    9.5703030  64631.481  64737.69 9.562674 6.978344     -1.3721264
+BP1   9.5621257  64616.461  64722.67 9.554503 6.972321     -1.3873704
+BP2 599.4206933 137323.821 137430.03 9.595937 6.975309     -0.2967935
+BP3   0.1799371  -5188.412  -5082.20 9.615630 7.074615     -4.2206079
+    resid_excess_kurtosis shapiro_W    shapiro_p   bp_stat         bp_p
+BP               6.401822 0.9208018 2.288547e-45  36.11428 5.695866e-04
+BP1              6.484180 0.9191840 1.078264e-45  37.47044 3.494726e-04
+BP2              1.795358 0.9799184 4.983044e-26 176.58698 8.425699e-31
+BP3             39.221183 0.7442963 2.548812e-66  18.09417 1.539764e-01
+         reset_p n_abs_rstudent_gt3 max_cooks_d
+BP  5.275478e-01                111  0.01438754
+BP1 4.200476e-02                107  0.01094837
+BP2 2.007014e-05                103  0.02193321
+BP3 4.118560e-05                113  0.03613283
+
+--- RESET test, M3 ---
+
+	RESET test
+
+data:  fit
+RESET = 10.83, df1 = 2, df2 = 8769, p-value = 2.007e-05
+
+
+--- RESET test, M4 ---
+
+	RESET test
+
+data:  fit
+RESET = 10.109, df1 = 2, df2 = 8769, p-value = 4.119e-05
+
+
+
+==============================================================================
+06 FINAL MODEL AND DIAGNOSTICS
+==============================================================================
+M2 chosen. Among models with the untransformed response, M2 has the lower AIC (64616.5 vs 64631.5). Neither transformed-response model beats its RMSE on the percentage scale (M2 9.555; M3 9.596; M4 9.616). 
+--- M_final = M2 ---
+
+Call:
+lm(formula = f_M2, data = model_df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-77.171  -5.115   0.509   6.019  28.306 
+
+Coefficients:
+                           Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                13.48587    1.81971   7.411 1.37e-13 ***
+previous_year_grade_pct     0.42706    0.01082  39.471  < 2e-16 ***
+log10_income                2.30253    0.32462   7.093 1.41e-12 ***
+father_edu_rank             0.57186    0.08490   6.736 1.74e-11 ***
+mother_edu_rank             0.63876    0.08513   7.503 6.84e-14 ***
+study_hours_per_week        0.16504    0.02170   7.606 3.12e-14 ***
+attendance_rate_pct         0.07732    0.01335   5.791 7.22e-09 ***
+family_size                -0.27470    0.07364  -3.730 0.000192 ***
+has_internet_accessYes      1.40565    0.21400   6.568 5.38e-11 ***
+has_computer_or_laptopYes   1.28754    0.21443   6.005 1.99e-09 ***
+extra_tutoringYes           0.97607    0.24945   3.913 9.19e-05 ***
+scholarship_statusFull      3.26306    0.39740   8.211 2.50e-16 ***
+scholarship_statusPartial   1.30567    0.30296   4.310 1.65e-05 ***
+single_parent_householdYes -0.95433    0.29464  -3.239 0.001204 ** 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 9.562 on 8771 degrees of freedom
+Multiple R-squared:  0.3283,	Adjusted R-squared:  0.3273 
+F-statistic: 329.8 on 13 and 8771 DF,  p-value: < 2.2e-16
+
+
+M_final overall F(13, 8771) = 329.77, p = 0 
+--- RESET test, M_final ---
+
+	RESET test
+
+data:  fit
+RESET = 3.1711, df1 = 2, df2 = 8769, p-value = 0.042
+
+
+--- Bonferroni outlier test, M_final ---
+       rstudent unadjusted p-value Bonferroni p
+11926 -8.105839         5.9426e-16   5.2206e-12
+7729  -7.152257         9.2212e-13   8.1009e-09
+4953  -7.060803         1.7815e-12   1.5650e-08
+7355  -6.835754         8.7023e-12   7.6450e-08
+2632  -6.759428         1.4738e-11   1.2947e-07
+9131  -6.681298         2.5126e-11   2.2073e-07
+11260 -6.582305         4.8978e-11   4.3027e-07
+9305  -6.546684         6.2131e-11   5.4582e-07
+5979  -6.483852         9.4238e-11   8.2788e-07
+8976  -6.436045         1.2905e-10   1.1337e-06
+
+--- Breusch-Pagan, M_final ---
+
+	studentized Breusch-Pagan test
+
+data:  M_final
+BP = 37.47, df = 13, p-value = 0.0003495
+
+
+--- Shapiro-Wilk, M_final ---
+
+	Shapiro-Wilk normality test
+
+data:  sample(resid(M_final), 5000)
+W = 0.91918, p-value < 2.2e-16
+
+
+--- M_final with HC3 robust standard errors ---
+
+t test of coefficients:
+
+                            Estimate Std. Error t value  Pr(>|t|)    
+(Intercept)                13.485872   1.764942  7.6410 2.383e-14 ***
+previous_year_grade_pct     0.427058   0.010944 39.0233 < 2.2e-16 ***
+log10_income                2.302528   0.323875  7.1093 1.257e-12 ***
+father_edu_rank             0.571861   0.083305  6.8647 7.117e-12 ***
+mother_edu_rank             0.638757   0.084133  7.5922 3.467e-14 ***
+study_hours_per_week        0.165038   0.021526  7.6670 1.949e-14 ***
+attendance_rate_pct         0.077319   0.013493  5.7302 1.036e-08 ***
+family_size                -0.274698   0.076627 -3.5849 0.0003391 ***
+has_internet_accessYes      1.405649   0.213829  6.5737 5.188e-11 ***
+has_computer_or_laptopYes   1.287539   0.218276  5.8987 3.800e-09 ***
+extra_tutoringYes           0.976065   0.257029  3.7975 0.0001472 ***
+scholarship_statusFull      3.263064   0.410026  7.9582 1.963e-15 ***
+scholarship_statusPartial   1.305671   0.292950  4.4570 8.416e-06 ***
+single_parent_householdYes -0.954333   0.285190 -3.3463 0.0008224 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+
+Robust SEs: No coefficient changes significance at 5%; HC3/OLS SE ratios range 0.97 to 1.04. 
+--- M_final refitted without Cook's D > 4/n ---
+
+Call:
+lm(formula = f_M2, data = model_df[keep_inf, ])
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-31.682  -5.233   0.033   5.404  22.850 
+
+Coefficients:
+                            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                11.403655   1.475682   7.728 1.22e-14 ***
+previous_year_grade_pct     0.441550   0.008779  50.296  < 2e-16 ***
+log10_income                2.596116   0.264042   9.832  < 2e-16 ***
+father_edu_rank             0.552700   0.069014   8.008 1.32e-15 ***
+mother_edu_rank             0.652519   0.069390   9.404  < 2e-16 ***
+study_hours_per_week        0.166061   0.018385   9.033  < 2e-16 ***
+attendance_rate_pct         0.078142   0.010843   7.207 6.22e-13 ***
+family_size                -0.292636   0.060027  -4.875 1.11e-06 ***
+has_internet_accessYes      1.580936   0.173803   9.096  < 2e-16 ***
+has_computer_or_laptopYes   1.253404   0.173943   7.206 6.26e-13 ***
+extra_tutoringYes           1.119478   0.203054   5.513 3.63e-08 ***
+scholarship_statusFull      3.581266   0.329220  10.878  < 2e-16 ***
+scholarship_statusPartial   1.282798   0.246456   5.205 1.99e-07 ***
+single_parent_householdYes -0.969029   0.241433  -4.014 6.03e-05 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 7.601 on 8450 degrees of freedom
+Multiple R-squared:  0.4547,	Adjusted R-squared:  0.4539 
+F-statistic: 542.1 on 13 and 8450 DF,  p-value: < 2.2e-16
+
+
+--- Coefficients with and without influential points ---
+                         term    coef_all coef_without_influential  pct_change
+1                 (Intercept) 13.48587202               11.4036545 -15.4399915
+2     previous_year_grade_pct  0.42705821                0.4415498   3.3933533
+3                log10_income  2.30252816                2.5961155  12.7506521
+4             father_edu_rank  0.57186057                0.5526999  -3.3505820
+5             mother_edu_rank  0.63875664                0.6525185   2.1544780
+6        study_hours_per_week  0.16503836                0.1660607   0.6194375
+7         attendance_rate_pct  0.07731888                0.0781417   1.0641823
+8                 family_size -0.27469826               -0.2926361   6.5300138
+9      has_internet_accessYes  1.40564865                1.5809362  12.4702229
+10  has_computer_or_laptopYes  1.28753908                1.2534042  -2.6511722
+11          extra_tutoringYes  0.97606519                1.1194779  14.6929456
+12     scholarship_statusFull  3.26306361                3.5812662   9.7516504
+13  scholarship_statusPartial  1.30567083                1.2827979  -1.7518147
+14 single_parent_householdYes -0.95433275               -0.9690287   1.5399151
+           p_all p_without_influential n_all n_without
+1   1.369713e-13          1.220431e-14  8785      8464
+2  8.613324e-314          0.000000e+00  8785      8464
+3   1.414330e-12          1.082613e-22  8785      8464
+4   1.735687e-11          1.315802e-15  8785      8464
+5   6.836961e-14          6.663063e-21  8785      8464
+6   3.124958e-14          2.047987e-19  8785      8464
+7   7.224900e-09          6.217122e-13  8785      8464
+8   1.923880e-04          1.107551e-06  8785      8464
+9   5.377105e-11          1.149951e-19  8785      8464
+10  1.994849e-09          6.264656e-13  8785      8464
+11  9.187800e-05          3.627503e-08  8785      8464
+12  2.503549e-16          2.226421e-27  8785      8464
+13  1.652696e-05          1.985802e-07  8785      8464
+14  1.204189e-03          6.030322e-05  8785      8464
+
+
+==============================================================================
+07 VALIDATION
+==============================================================================
+--- In-sample (all rows) and 10-fold CV performance (percentage scale) ---
+           model    n rmse_in_sample mae_in_sample r_squared_pct_scale
+1             M1 8785       9.562674      6.978344           0.3271537
+2             M2 8785       9.554503      6.972321           0.3283031
+3             M3 8785       9.595937      6.975309           0.3224648
+4             M4 8785       9.615630      7.074615           0.3196810
+5 M_final (= M2) 8785       9.554503      6.972321           0.3283031
+  cv10_rmse rmse_f_grade rmse_non_f n_f_grade
+1  9.579057     39.04997   8.053142       160
+2  9.571229     39.12427   8.036557       160
+3  9.610615     39.65628   8.038467       160
+4  9.635684     38.21369   8.190615       160
+5  9.571229     39.12427   8.036557       160
+
+
+==============================================================================
+08 LOGISTIC REGRESSION (SUPPLEMENTARY)
+==============================================================================
+At-risk students: 160 of 8785 rows 
+--- Logistic model: at_risk_flag on the M_final predictors ---
+
+Call:
+glm(formula = f_log, family = binomial, data = model_df)
+
+Coefficients:
+                            Estimate Std. Error z value Pr(>|z|)  
+(Intercept)                -2.362634   1.428078  -1.654   0.0980 .
+previous_year_grade_pct    -0.015474   0.008460  -1.829   0.0674 .
+log10_income                0.179668   0.257792   0.697   0.4858  
+father_edu_rank            -0.116942   0.067533  -1.732   0.0833 .
+mother_edu_rank            -0.003509   0.066953  -0.052   0.9582  
+study_hours_per_week        0.001002   0.017311   0.058   0.9539  
+attendance_rate_pct        -0.016206   0.010365  -1.563   0.1179  
+family_size                 0.026215   0.057548   0.456   0.6487  
+has_internet_accessYes      0.041842   0.167404   0.250   0.8026  
+has_computer_or_laptopYes  -0.040940   0.168942  -0.242   0.8085  
+extra_tutoringYes           0.030905   0.196451   0.157   0.8750  
+scholarship_statusFull     -0.090613   0.310879  -0.291   0.7707  
+scholarship_statusPartial  -0.081227   0.236311  -0.344   0.7310  
+single_parent_householdYes  0.021245   0.227942   0.093   0.9257  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 1598.9  on 8784  degrees of freedom
+Residual deviance: 1585.2  on 8771  degrees of freedom
+AIC: 1613.2
+
+Number of Fisher Scoring iterations: 7
+
+
+--- Likelihood-ratio test vs null model ---
+Analysis of Deviance Table
+
+Model 1: at_risk_flag ~ 1
+Model 2: at_risk_flag ~ previous_year_grade_pct + log10_income + father_edu_rank + 
+    mother_edu_rank + study_hours_per_week + attendance_rate_pct + 
+    family_size + has_internet_access + has_computer_or_laptop + 
+    extra_tutoring + scholarship_status + single_parent_household
+  Resid. Df Resid. Dev Df Deviance Pr(>Chi)
+1      8784     1598.9                     
+2      8771     1585.2 13   13.644   0.3994
+
+--- Confusion matrices (all rows, in-sample) ---
+  threshold_rule  threshold TP   FP   TN  FN  accuracy sensitivity specificity
+1            0.5 0.50000000  0    0 8625 160 0.9817871     0.00000   1.0000000
+2 Youden-optimal 0.02400269 47 1159 7466 113 0.8552077     0.29375   0.8656232
+
+--- Logistic model with socio-economic predictors only ---
+
+Call:
+glm(formula = reformulate(se_terms, response = "at_risk_flag"), 
+    family = binomial, data = model_df)
+
+Coefficients:
+                          Estimate Std. Error z value Pr(>|z|)   
+(Intercept)               -3.76040    1.18400  -3.176  0.00149 **
+log10_income               0.05836    0.23942   0.244  0.80742   
+father_edu_rank           -0.13251    0.06656  -1.991  0.04650 * 
+mother_edu_rank           -0.02155    0.06612  -0.326  0.74446   
+has_internet_accessYes     0.03080    0.16351   0.188  0.85059   
+has_computer_or_laptopYes -0.05120    0.16883  -0.303  0.76169   
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 1598.9  on 8784  degrees of freedom
+Residual deviance: 1592.0  on 8779  degrees of freedom
+AIC: 1604
+
+Number of Fisher Scoring iterations: 7
+
+
+--- DeLong test: full vs socio-economic-only AUC ---
+
+	DeLong's test for two correlated ROC curves
+
+data:  roc_full and roc_se
+Z = 1.2309, p-value = 0.2183
+alternative hypothesis: true difference in AUC is not equal to 0
+95 percent confidence interval:
+ -0.01366408  0.05980755
+sample estimates:
+AUC of roc1 AUC of roc2 
+  0.5793964   0.5563246 
+
+
+--- Logistic models: AUC (95% DeLong CI), McFadden R-squared, LR test ---
+                model
+1  M_final predictors
+2 Socio-economic only
+                                                                                                                                                                                                                                 predictors
+1 previous_year_grade_pct, log10_income, father_edu_rank, mother_edu_rank, study_hours_per_week, attendance_rate_pct, family_size, has_internet_access, has_computer_or_laptop, extra_tutoring, scholarship_status, single_parent_household
+2                                                                                                                                               log10_income, father_edu_rank, mother_edu_rank, has_internet_access, has_computer_or_laptop
+        auc auc_ci_lower auc_ci_upper mcfadden_r2  lr_chisq lr_df      lr_p
+1 0.5793964    0.5327407    0.6260521 0.008533446 13.643861    13 0.3993943
+2 0.5563246    0.5115498    0.6010994 0.004294920  6.867014     5 0.2307200
+  youden_threshold delong_p_vs_full
+1       0.02400269               NA
+2               NA        0.2183433
+

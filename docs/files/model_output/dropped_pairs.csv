@@ -1,0 +1,3 @@
+"pair","kept","dropped","pearson_r","n"
+"age vs grade_level","grade_level","age",0.925144136082835,12000
+"family_size vs num_siblings","family_size","num_siblings",0.93738731299833,12000

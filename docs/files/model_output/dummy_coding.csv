@@ -1,0 +1,14 @@
+"variable","reference_level","other_levels","n_dummies"
+"has_internet_access","No","Yes",1
+"has_computer_or_laptop","No","Yes",1
+"extra_tutoring","No","Yes",1
+"father_occupation","Unemployed","Business / Self-Employed; Clerical / Service; Managerial / Executive; Professional; Skilled Labor / Trade; Unskilled Labor",6
+"mother_occupation","Unemployed","Business / Self-Employed; Clerical / Service; Homemaker; Managerial / Executive; Professional; Skilled Labor / Trade; Unskilled Labor",7
+"scholarship_status","No Scholarship","Full; Partial",2
+"residence_type","Rural","Semi-Urban; Urban",2
+"school_type","Government","Government-Aided; Private-Unaided",2
+"gender","Female","Male; Other",2
+"single_parent_household","No","Yes",1
+"academic_year","2021-2022","2022-2023; 2023-2024; 2024-2025",3
+"father_education_level","Entered as rank 1-7 (No Formal Education = 1) in the main model","No Formal Education < Primary < Secondary < Higher Secondary < Bachelor's Degree < Master's Degree < Doctorate",0
+"mother_education_level","Entered as rank 1-7 (No Formal Education = 1) in the main model","No Formal Education < Primary < Secondary < Higher Secondary < Bachelor's Degree < Master's Degree < Doctorate",0

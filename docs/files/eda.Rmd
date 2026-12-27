@@ -1,0 +1,636 @@
+---
+title: "EDA: student grades and socio-economic status"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    number_sections: true
+    code_folding: hide
+    theme: flatly
+    df_print: kable
+    fig_caption: true
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.width = 8, fig.height = 4.5, fig.align = "center", dpi = 110)
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(ggplot2)
+  library(patchwork)
+})
+theme_set(theme_minimal(base_size = 12))
+# Figures 2, 4, 7, 9 and 14 are also used in the report, so they are drawn at their
+# printed size (inches) with a smaller font that stays readable on an A4 page
+print_theme <- theme_minimal(base_size = 10) +
+  theme(plot.title = element_text(size = 10, face = "bold"),
+        strip.text = element_text(size = 9.5, face = "bold"),
+        axis.text = element_text(size = 8.5),
+        panel.grid.minor = element_blank())
+```
+
+The code for every table and figure is hidden by default. Use the **Code** buttons to show it.
+
+# Data description
+
+## Loading the data
+
+```{r load}
+raw <- read.csv("student_grade_ses_dataset.csv",
+                na.strings = c("", "NA"), stringsAsFactors = FALSE)
+dim(raw)
+```
+
+Each row is one student in one academic year (2021-22 to 2024-25). The file has `r nrow(raw)` rows and `r ncol(raw)` columns.
+
+## Variables
+
+The response variable is `final_grade_pct`, the student's final grade in percent.
+
+```{r variable-table}
+var_table <- data.frame(
+  variable = c("final_grade_pct", "previous_year_grade_pct", "attendance_rate_pct",
+               "study_hours_per_week", "annual_family_income_inr", "distance_to_school_km",
+               "age", "grade_level", "family_size", "num_siblings", "parental_involvement_score",
+               "family_income_bracket", "father_education_level", "mother_education_level",
+               "gender", "school_type", "residence_type", "father_occupation", "mother_occupation",
+               "scholarship_status", "academic_year",
+               "single_parent_household", "has_internet_access", "has_computer_or_laptop",
+               "extra_tutoring",
+               "grade_class", "at_risk_flag", "student_id", "survey_date"),
+  type = c(rep("Continuous", 6), rep("Discrete (count / integer)", 4), "Ordinal (1 to 5)",
+           "Ordinal (5 levels)", "Ordinal (7 levels)", "Ordinal (7 levels)",
+           "Nominal (3 levels)", "Nominal (3 levels)", "Nominal (3 levels)",
+           "Nominal (7 levels)", "Nominal (8 levels)", "Nominal (3 levels)", "Nominal (4 levels)",
+           rep("Binary (0/1)", 4),
+           "Ordinal (A to F)", "Binary (0/1)", "Identifier", "Date"),
+  role = c("Response", rep("Candidate predictor", 24),
+           "Derived from response", "Derived from response", "Not used", "Not used")
+)
+var_table
+```
+
+`grade_class` and `at_risk_flag` are cut from the final grade itself (see the consistency checks in Section 2.9), so they cannot be used as predictors.
+
+## Missing values
+
+```{r missing, fig.cap="Figure 1: Share of missing values in each column that has any."}
+missing <- data.frame(
+  variable  = names(raw),
+  n_missing = colSums(is.na(raw)),
+  pct       = round(100 * colMeans(is.na(raw)), 2)
+) %>% filter(n_missing > 0) %>% arrange(desc(n_missing))
+missing
+
+ggplot(missing, aes(reorder(variable, pct), pct)) +
+  geom_col(fill = "steelblue") + coord_flip() +
+  labs(title = "Missing values (%)", x = NULL, y = "% missing")
+```
+
+Nine columns have missing values, from 1.5% (internet access) to 6% (income). The response has none. Only `r sum(complete.cases(raw))` of `r nrow(raw)` rows (`r round(100 * mean(complete.cases(raw)), 1)`%) are complete, so dropping every incomplete row would lose about a quarter of the data. In this EDA each statistic uses the rows available for the variables involved.
+
+## Duplicates and range checks
+
+```{r duplicates}
+c(fully_duplicated_rows = sum(duplicated(raw)),
+  duplicated_student_ids = sum(duplicated(raw$student_id)))
+df <- distinct(raw)
+```
+
+Every repeated `student_id` is an exact copy of another row, so the analysis drops the 25 copies and keeps `r nrow(df)` rows.
+
+```{r range-checks}
+data.frame(check = c(
+  "attendance outside 0-100", "final grade outside 0-100", "previous grade outside 0-100",
+  "negative income", "negative distance", "siblings >= family size", "study hours > 168/week"),
+  n = c(
+  sum(df$attendance_rate_pct < 0 | df$attendance_rate_pct > 100, na.rm = TRUE),
+  sum(df$final_grade_pct < 0 | df$final_grade_pct > 100, na.rm = TRUE),
+  sum(df$previous_year_grade_pct < 0 | df$previous_year_grade_pct > 100, na.rm = TRUE),
+  sum(df$annual_family_income_inr < 0, na.rm = TRUE),
+  sum(df$distance_to_school_km < 0, na.rm = TRUE),
+  sum(df$num_siblings >= df$family_size, na.rm = TRUE),
+  sum(df$study_hours_per_week > 168, na.rm = TRUE)))
+```
+
+No values are out of range.
+
+## Type conversion
+
+Education and income become ordered factors and the 0/1 flags become Yes/No. The code also adds `grade_change`, the final grade minus the previous-year grade.
+
+```{r types}
+edu_levels <- c("No Formal Education", "Primary", "Secondary", "Higher Secondary",
+                "Bachelor's Degree", "Master's Degree", "Doctorate")
+income_levels <- c("Low", "Lower-Middle", "Middle", "Upper-Middle", "High")
+
+df <- df %>%
+  mutate(
+    survey_date            = as.Date(survey_date),
+    family_income_bracket  = factor(family_income_bracket, levels = income_levels),
+    father_education_level = factor(father_education_level, levels = edu_levels),
+    mother_education_level = factor(mother_education_level, levels = edu_levels),
+    grade_class            = factor(grade_class),
+    across(c(academic_year, gender, school_type, residence_type,
+             father_occupation, mother_occupation, scholarship_status), factor),
+    across(c(single_parent_household, has_internet_access, has_computer_or_laptop,
+             extra_tutoring, at_risk_flag),
+           ~ factor(.x, levels = c(0, 1), labels = c("No", "Yes"))),
+    grade_change = final_grade_pct - previous_year_grade_pct
+  )
+
+num_vars <- c("age", "grade_level", "family_size", "num_siblings", "annual_family_income_inr",
+              "distance_to_school_km", "parental_involvement_score", "study_hours_per_week",
+              "attendance_rate_pct", "previous_year_grade_pct", "final_grade_pct", "grade_change")
+cat_vars <- names(df)[sapply(df, is.factor)]
+group_vars <- setdiff(cat_vars, c("grade_class", "at_risk_flag"))
+```
+
+# Exploratory analysis
+
+## Summary statistics
+
+```{r num-summary}
+num_summary <- do.call(rbind, lapply(num_vars, function(v) {
+  x <- df[[v]]
+  q <- quantile(x, c(.25, .5, .75), na.rm = TRUE)
+  iqr <- q[3] - q[1]
+  data.frame(
+    variable = v, n = sum(!is.na(x)),
+    mean = mean(x, na.rm = TRUE), sd = sd(x, na.rm = TRUE), variance = var(x, na.rm = TRUE),
+    min = min(x, na.rm = TRUE), q1 = q[1], median = q[2], q3 = q[3], max = max(x, na.rm = TRUE),
+    skew = mean((x - mean(x, na.rm = TRUE))^3, na.rm = TRUE) / sd(x, na.rm = TRUE)^3,
+    outliers_iqr = sum(x < q[1] - 1.5 * iqr | x > q[3] + 1.5 * iqr, na.rm = TRUE),
+    row.names = NULL
+  )
+}))
+num_summary[, -1] <- signif(num_summary[, -1], 4)
+num_summary
+```
+
+The average final grade is `r round(mean(df$final_grade_pct), 1)`%, about `r round(mean(df$grade_change, na.rm = TRUE), 1)` points above the average previous-year grade. Income has by far the largest skew (`r round(num_summary$skew[num_summary$variable == "annual_family_income_inr"], 1)`), followed by distance to school and study hours.
+
+## The response variable
+
+```{r normality, fig.width=6.3, fig.height=2.7, fig.cap="Figure 2: Histogram and normal Q-Q plot of the final grade."}
+set.seed(1)
+shapiro.test(sample(df$final_grade_pct, min(5000, nrow(df))))
+p_hist <- ggplot(df, aes(final_grade_pct)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 40,
+                 fill = "steelblue", colour = "white", alpha = 0.8) +
+  geom_density(colour = "firebrick", linewidth = 0.7) +
+  labs(title = "Distribution of the final grade", x = "Final grade (%)", y = "Density")
+p_qq <- ggplot(df, aes(sample = final_grade_pct)) +
+  stat_qq(size = 0.6, alpha = 0.4) +
+  stat_qq_line(colour = "firebrick", linewidth = 0.7) +
+  labs(title = "Normal Q-Q plot of the final grade",
+       x = "Theoretical quantiles", y = "Final grade (%)")
+p <- (p_hist + p_qq) & print_theme
+p
+```
+
+The histogram is roughly bell-shaped and the Q-Q plot follows the line in the middle, but the points bend away from it at the lower end. That long left tail is the `r sum(df$grade_class == "F")` F-grade students, some of whom score below 10%. With 5,000 observations, Shapiro-Wilk rejects normality even for small departures like this, so the plot is the more useful guide.
+
+## Distributions of the numeric variables
+
+```{r histograms, fig.height=9, fig.cap="Figure 3: Histograms of the numeric variables on the density scale, with kernel density curves for the continuous ones."}
+# Integer variables with few distinct values (age, family size, scores) get one bar
+# per value and no density curve; the rest get 40 bins and a kernel density curve
+is_discrete <- function(x) {
+  x <- x[!is.na(x)]
+  all(x == round(x)) && length(unique(x)) <= 30
+}
+hist_binwidth <- function(x) {
+  if (is_discrete(x)) 1 else diff(range(x, na.rm = TRUE)) / 40
+}
+long_num <- stack(df[, num_vars])
+ggplot(long_num, aes(values)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = hist_binwidth,
+                 fill = "steelblue", colour = "white", alpha = 0.7, na.rm = TRUE) +
+  geom_density(data = subset(long_num, !ind %in% num_vars[sapply(df[num_vars], is_discrete)]),
+               colour = "firebrick", linewidth = 0.7, na.rm = TRUE) +
+  facet_wrap(~ ind, scales = "free", ncol = 3) +
+  scale_x_continuous(labels = scales::label_number(scale_cut = scales::cut_short_scale())) +
+  labs(title = "Distributions of numeric variables",
+       subtitle = "Bars: histogram on the density scale. Red line: kernel density estimate (continuous variables only).",
+       x = NULL, y = "Density")
+```
+
+The bars and the red curves share the density scale. The integer variables (age, grade level, family size, siblings and parental involvement) get one bar per value and no curve, because a smooth curve does not fit data that only takes whole-number values.
+
+Age and grade level are spread almost evenly, so the sample is balanced across classes 6 to 12. Previous and final grades are roughly symmetric. Attendance is capped at 100% and shows a small pile-up there. Distance, study hours and especially income have long right tails.
+
+```{r income-log, fig.width=6.3, fig.height=2.4, fig.cap="Figure 4: Annual family income in lakh (left) and on a log10 scale (right)."}
+inc_long <- data.frame(
+  scale = rep(c("Annual family income (INR lakh)", "Annual family income (log10 INR)"),
+              each = nrow(df)),
+  value = c(df$annual_family_income_inr / 1e5, log10(df$annual_family_income_inr)))
+inc_long$scale <- factor(inc_long$scale, levels = unique(inc_long$scale))
+p <- ggplot(inc_long[!is.na(inc_long$value), ], aes(value)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 40,
+                 fill = "darkorange", colour = "white", alpha = 0.8) +
+  geom_density(colour = "firebrick", linewidth = 0.6) +
+  facet_wrap(~ scale, scales = "free", ncol = 2) +
+  labs(x = NULL, y = "Density") +
+  print_theme
+p
+```
+
+In rupees income is piled up at the low end; on a log scale it is much closer to symmetric. Its correlation with the final grade is also higher on the log scale (r = `r round(cor(log10(df$annual_family_income_inr), df$final_grade_pct, use = "complete.obs"), 3)`, against `r round(cor(df$annual_family_income_inr, df$final_grade_pct, use = "complete.obs"), 3)` for income in rupees), so the regression should use log income rather than income in rupees.
+
+## Categorical variables
+
+```{r cat-bars, fig.height=14, fig.cap="Figure 5: Frequencies of the categorical variables (occupations omitted for space)."}
+long_cat <- do.call(rbind, lapply(setdiff(cat_vars, c("father_occupation", "mother_occupation")),
+  function(v) data.frame(variable = v, level = as.character(df[[v]]))))
+long_cat$level[is.na(long_cat$level)] <- "(missing)"
+ggplot(long_cat, aes(level)) +
+  geom_bar(fill = "seagreen") + coord_flip() +
+  facet_wrap(~ variable, scales = "free", ncol = 3) +
+  labs(title = "Frequencies of categorical variables", x = NULL, y = "Count")
+```
+
+Female and male students are almost equal in number, but school types are not balanced: `r format(sum(df$school_type == "Government"), big.mark = ",")` government, `r format(sum(df$school_type == "Government-Aided"), big.mark = ",")` government-aided and `r format(sum(df$school_type == "Private-Unaided"), big.mark = ",")` private-unaided students. Some levels are small: the High income bracket (`r sum(df$family_income_bracket == "High", na.rm = TRUE)` students), Doctorate for either parent (about 3%), and gender "Other" (`r sum(df$gender == "Other")`). Estimates for these groups will be less precise. Only `r round(100 * mean(df$at_risk_flag == "Yes"), 1)`% of students are flagged at risk.
+
+## Relationships among the numeric variables
+
+```{r correlations}
+cor_mat <- cor(df[, num_vars], use = "pairwise.complete.obs")
+data.frame(r_with_final_grade = round(sort(cor_mat[, "final_grade_pct"], decreasing = TRUE), 3))
+```
+
+```{r cor-heatmap, fig.width=10, fig.height=8, fig.cap="Figure 6: Pearson correlation matrix of the numeric variables."}
+cor_long <- as.data.frame(as.table(cor_mat))
+ggplot(cor_long, aes(Var1, Var2, fill = Freq)) +
+  geom_tile() + geom_text(aes(label = round(Freq, 2)), size = 2.8) +
+  scale_fill_gradient2(low = "#b2182b", mid = "white", high = "#2166ac", limits = c(-1, 1)) +
+  labs(title = "Correlation matrix (Pearson)", x = NULL, y = NULL, fill = "r") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+The only high correlations are ones built into the data: age with grade level, family size with number of siblings, and `grade_change` with the two grades it is computed from. Among the other predictors no correlation is large.
+
+```{r scatterplot-matrix, fig.width=6.3, fig.height=3.9, fig.cap="Figure 7: Scatterplot matrix of the final grade and four numeric predictors (random sample of 2,000 complete rows), with least-squares lines and the sample correlation in each panel."}
+spm_vars <- c("final_grade_pct", "previous_year_grade_pct", "log10_income",
+              "study_hours_per_week", "attendance_rate_pct", "parental_involvement_score")
+spm_df <- df %>%
+  mutate(log10_income = log10(annual_family_income_inr)) %>%
+  select(all_of(spm_vars)) %>%
+  na.omit()
+set.seed(42)
+spm_df <- spm_df[sample(nrow(spm_df), 2000), ]   # sample so the points stay readable
+
+# Parental involvement is sampled with the others but not drawn: it barely relates to the final grade
+show_vars <- spm_vars[1:5]
+spm_labels <- c(final_grade_pct = "Final\ngrade", previous_year_grade_pct = "Previous-year\ngrade",
+                log10_income = "Income\n(log10)", study_hours_per_week = "Study\nhours",
+                attendance_rate_pct = "Attendance")
+lv <- unname(spm_labels[show_vars])
+
+# Every ordered pair of variables, one panel each
+pairs_long <- do.call(rbind, lapply(show_vars, function(xv) do.call(rbind, lapply(show_vars, function(yv)
+  data.frame(xvar = spm_labels[[xv]], yvar = spm_labels[[yv]], x = spm_df[[xv]], y = spm_df[[yv]])))))
+pairs_long$xvar <- factor(pairs_long$xvar, levels = lv)
+pairs_long$yvar <- factor(pairs_long$yvar, levels = lv)
+off_diag <- subset(pairs_long, xvar != yvar)
+
+# Diagonal: each variable's density, rescaled to fit that panel's y range
+diag_df <- do.call(rbind, lapply(show_vars, function(v) {
+  d <- density(spm_df[[v]])
+  r <- range(spm_df[[v]])
+  keep <- d$x >= r[1] & d$x <= r[2]
+  data.frame(xvar = spm_labels[[v]], yvar = spm_labels[[v]], x = d$x[keep], ymin = r[1],
+             y = r[1] + (d$y[keep] / max(d$y)) * diff(r))
+}))
+diag_df$xvar <- factor(diag_df$xvar, levels = lv)
+diag_df$yvar <- factor(diag_df$yvar, levels = lv)
+
+# Pearson r for each pair, printed in the corner of its panel
+r_df <- do.call(rbind, lapply(show_vars, function(xv) do.call(rbind, lapply(setdiff(show_vars, xv), function(yv)
+  data.frame(xvar = spm_labels[[xv]], yvar = spm_labels[[yv]], x = -Inf, y = Inf,
+             label = sprintf("r = %.2f", cor(spm_df[[xv]], spm_df[[yv]])))))))
+r_df$xvar <- factor(r_df$xvar, levels = lv)
+r_df$yvar <- factor(r_df$yvar, levels = lv)
+
+p <- ggplot() +
+  geom_point(data = off_diag, aes(x, y), alpha = 0.12, size = 0.3) +
+  geom_smooth(data = off_diag, aes(x, y), method = "lm", formula = y ~ x,
+              se = FALSE, colour = "red", linewidth = 0.6) +
+  geom_ribbon(data = diag_df, aes(x, ymin = ymin, ymax = y), fill = "steelblue", alpha = 0.5) +
+  geom_label(data = r_df, aes(x, y, label = label), hjust = -0.05, vjust = 1.15,
+             size = 3, colour = "grey10", fill = "white", alpha = 0.85, label.size = 0) +
+  facet_grid(yvar ~ xvar, scales = "free", switch = "both") +
+  scale_x_continuous(breaks = scales::breaks_pretty(n = 3)) +
+  scale_y_continuous(breaks = scales::breaks_pretty(n = 3)) +
+  labs(x = NULL, y = NULL) +
+  print_theme +
+  theme(strip.placement = "outside", axis.text = element_text(size = 7.5),
+        panel.spacing = unit(1, "lines"),
+        strip.text = element_text(size = 9, face = "bold"),
+        strip.text.y.left = element_text(angle = 0, hjust = 1))
+p
+```
+
+In this sample, previous-year grade (r = `r sprintf("%.2f", cor(spm_df$final_grade_pct, spm_df$previous_year_grade_pct))`) and log income (r = `r sprintf("%.2f", cor(spm_df$final_grade_pct, spm_df$log10_income))`) have the clearest positive relationship with the final grade. Study hours and attendance show weaker positive slopes. Parental involvement barely relates to the final grade (r = `r round(cor_mat["parental_involvement_score", "final_grade_pct"], 3)` in the full data), so it is left out of the plot. Among the predictors themselves, the strongest correlation is `r sprintf("%.2f", cor(spm_df$previous_year_grade_pct, spm_df$log10_income))`, between previous-year grade and log income, so no pair is close to redundant. The relationships look linear, with no obvious curves.
+
+```{r scatter, fig.height=10, fig.cap="Figure 8: Final grade against each numeric predictor, with a least-squares line."}
+pred_vars <- setdiff(num_vars, c("final_grade_pct", "grade_change"))
+sc <- do.call(rbind, lapply(pred_vars, function(v) {
+  x <- df[[v]]
+  if (v == "annual_family_income_inr") { x <- log10(x); v <- "log10(annual_family_income_inr)" }
+  data.frame(variable = v, x = x, y = df$final_grade_pct)
+}))
+ggplot(na.omit(sc), aes(x, y)) +
+  geom_point(alpha = 0.08, size = 0.5) +
+  geom_smooth(method = "lm", colour = "red", formula = y ~ x) +
+  facet_wrap(~ variable, scales = "free_x", ncol = 3) +
+  labs(title = "Final grade against each numeric predictor", x = NULL, y = "Final grade (%)")
+```
+
+Age, grade level and distance to school have flat lines. Family size and number of siblings slope slightly downward.
+
+## Final grade across groups
+
+η² is the share of the variation in the final grade that a factor explains on its own.
+
+```{r anova}
+anova_res <- do.call(rbind, lapply(group_vars, function(v) {
+  d <- df[!is.na(df[[v]]), ]
+  s <- summary(aov(d$final_grade_pct ~ d[[v]]))[[1]]
+  data.frame(variable = v, levels = nlevels(droplevels(d[[v]])),
+             F = round(s[1, "F value"], 2), p_value = signif(s[1, "Pr(>F)"], 3),
+             eta_sq = round(s[1, "Sum Sq"] / sum(s[, "Sum Sq"]), 4))
+}))
+anova_res <- anova_res %>% arrange(desc(eta_sq))
+anova_res
+```
+
+```{r violins, fig.width=6.3, fig.height=3.6, fig.cap="Figure 9: Final grade by level of the four factors with the largest effect sizes. Violins show the full distribution; the boxes inside show the median and quartiles."}
+# The four factors with the largest effect sizes, with readable panel titles
+top4 <- head(anova_res$variable, 4)
+viol_labels <- c(family_income_bracket = "Family income bracket",
+                 father_education_level = "Father's education",
+                 mother_education_level = "Mother's education",
+                 has_internet_access = "Internet access at home")
+long <- do.call(rbind, lapply(top4, function(v) {
+  d <- df[!is.na(df[[v]]), ]
+  data.frame(variable = viol_labels[[v]], level = as.character(d[[v]]), grade = d$final_grade_pct)
+}))
+long$level <- factor(long$level, levels = unique(unlist(lapply(top4, function(v) levels(df[[v]])))))
+long$variable <- factor(long$variable, levels = unname(viol_labels[top4]))
+p <- ggplot(long, aes(grade, level)) +
+  geom_violin(fill = "steelblue", alpha = 0.35, colour = NA, scale = "width") +
+  geom_boxplot(width = 0.3, outlier.alpha = 0.15, outlier.size = 0.4, fill = "white") +
+  facet_wrap(~ variable, scales = "free_y", ncol = 2) +
+  labs(x = "Final grade (%)", y = NULL) +
+  print_theme
+p
+```
+
+Income bracket and both parents' education levels have the largest effect sizes, each explaining about 10 to 12% of the variation. The medians step up steadily with each level, which suggests treating them as ordered. Internet access (last panel), computer access and mother's occupation follow with much smaller effects.
+
+```{r violins-null, fig.height=3.5, fig.cap="Figure 10: Final grade by gender, school type and academic year, the three factors with no detectable effect."}
+violin_plot <- function(vars, ncol) {
+  long <- do.call(rbind, lapply(vars, function(v) {
+    d <- df[!is.na(df[[v]]), ]
+    data.frame(variable = v, level = as.character(d[[v]]), grade = d$final_grade_pct)
+  }))
+  long$level <- factor(long$level, levels = unique(unlist(lapply(vars, function(v) levels(df[[v]])))))
+  long$variable <- factor(long$variable, levels = vars)
+  ggplot(long, aes(grade, level)) +
+    geom_violin(fill = "steelblue", alpha = 0.35, colour = NA, scale = "width") +
+    geom_boxplot(width = 0.25, outlier.alpha = 0.15, outlier.size = 0.5, fill = "white") +
+    facet_wrap(~ variable, scales = "free_y", ncol = ncol) +
+    labs(x = "Final grade (%)", y = NULL)
+}
+violin_plot(c("gender", "school_type", "academic_year"), ncol = 3) +
+  labs(title = "Factors with no detectable effect")
+```
+
+Gender, school type and academic year have nearly identical distributions (all p > 0.6 in the ANOVA table).
+
+### Binary factors
+
+Welch two-sample t-tests compare the mean final grade between the two levels of each binary factor. Cohen's d gives the size of the difference in standard deviations.
+
+```{r t-tests}
+bin_vars <- c("has_internet_access", "has_computer_or_laptop", "extra_tutoring", "single_parent_household")
+do.call(rbind, lapply(bin_vars, function(v) {
+  d <- df[!is.na(df[[v]]), ]
+  yes <- d$final_grade_pct[d[[v]] == "Yes"]; no <- d$final_grade_pct[d[[v]] == "No"]
+  tt <- t.test(yes, no)
+  sp <- sqrt(((length(yes) - 1) * var(yes) + (length(no) - 1) * var(no)) / (length(yes) + length(no) - 2))
+  data.frame(variable = v, mean_yes = round(mean(yes), 2), mean_no = round(mean(no), 2),
+             difference = round(mean(yes) - mean(no), 2), t = round(unname(tt$statistic), 2),
+             p_value = signif(tt$p.value, 3), cohens_d = round((mean(yes) - mean(no)) / sp, 2))
+}))
+```
+
+Internet access, computer access and extra tutoring each go with a grade about 3 to 4 points higher, a small-to-moderate effect (d around 0.3). Students from single-parent households score about 1 point lower, which is statistically significant but very small.
+
+## Family background in more detail
+
+### Income bracket
+
+```{r income-density, fig.cap="Figure 11: Density of the final grade by family income bracket. Dashed lines mark each bracket's mean."}
+inc <- df %>% filter(!is.na(family_income_bracket))
+inc_means <- inc %>% group_by(family_income_bracket) %>%
+  summarise(n = n(), mean_grade = mean(final_grade_pct), sd = sd(final_grade_pct), .groups = "drop")
+ggplot(inc, aes(final_grade_pct, colour = family_income_bracket)) +
+  geom_density(linewidth = 0.8) +
+  geom_vline(data = inc_means, aes(xintercept = mean_grade, colour = family_income_bracket),
+             linetype = "dashed", show.legend = FALSE) +
+  scale_colour_viridis_d(end = 0.9) +
+  labs(title = "Final grade by income bracket", x = "Final grade (%)", y = "Density",
+       colour = "Income bracket")
+inc_means %>% mutate(across(c(mean_grade, sd), ~ round(.x, 2)))
+```
+
+Each step up in income bracket shifts the whole distribution to the right. The mean goes from `r round(inc_means$mean_grade[1], 1)`% in the Low bracket to `r round(inc_means$mean_grade[5], 1)`% in the High bracket, while the spread stays similar. Because the plot uses density, the `r inc_means$n[5]` High-income students are on the same scale as the `r inc_means$n[1]` Low-income students.
+
+```{r income-gradeclass, fig.cap="Figure 12: Grade class mix within each income bracket."}
+tab <- table(df$family_income_bracket, df$grade_class)
+round(100 * prop.table(tab, 1), 1)
+chisq.test(tab)
+
+ggplot(inc, aes(family_income_bracket, fill = grade_class)) +
+  geom_bar(position = "fill") + scale_y_continuous(labels = scales::percent) +
+  scale_fill_viridis_d(direction = -1) +
+  labs(title = "Grade class mix by income bracket", x = NULL, y = "Share", fill = "Grade")
+```
+
+```{r income-atrisk}
+tab <- table(df$family_income_bracket, df$at_risk_flag)
+round(100 * prop.table(tab, 1), 1)
+atrisk_test <- chisq.test(tab)
+atrisk_test
+```
+
+The share of A and B grades rises from about 9% in the Low bracket to about 59% in the High bracket (χ² test, p < 0.001). The share of at-risk (F) students, though, stays near 2% in every bracket (p = `r round(atrisk_test$p.value, 2)`). Income is associated with shifts between grades A and D, but not with the very low scores of the F group.
+
+### Parents' education
+
+```{r parent-edu, fig.width=9, fig.height=6, fig.cap="Figure 13: Mean final grade for each combination of father's and mother's education."}
+pe <- df %>% filter(!is.na(father_education_level), !is.na(mother_education_level)) %>%
+  group_by(father_education_level, mother_education_level) %>%
+  summarise(mean_grade = mean(final_grade_pct), n = n(), .groups = "drop")
+ggplot(pe, aes(father_education_level, mother_education_level, fill = mean_grade)) +
+  geom_tile() + geom_text(aes(label = round(mean_grade, 1)), size = 3) +
+  scale_fill_viridis_c() +
+  labs(title = "Mean final grade by parents' education", x = "Father", y = "Mother",
+       fill = "Mean grade") +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+edu_cor <- cor(as.integer(df$father_education_level), as.integer(df$mother_education_level),
+               use = "complete.obs")
+# Steps between adjacent education levels where the mean grade falls instead of rising
+pe_mat <- xtabs(mean_grade ~ mother_education_level + father_education_level, pe)
+steps <- c(diff(pe_mat), diff(t(pe_mat)))
+edu_dips <- sum(steps < 0)
+edu_max_dip <- max(-steps[steps < 0])
+```
+
+The mean grade rises both moving right (father) and moving up (mother). Along almost every row or column it still climbs, so each parent's education is associated with the grade beyond the other's. The `r edu_dips` steps where the mean falls instead of rising are small; the largest is `r round(edu_max_dip, 1)` points. The two education levels are moderately correlated (r = `r round(edu_cor, 2)` on their 1 to 7 ranks): couples tend to have similar schooling. That overlap is worth checking for multicollinearity when both enter the model.
+
+### Internet and computer access
+
+```{r digital}
+df %>% filter(!is.na(has_internet_access)) %>%
+  group_by(has_internet_access, has_computer_or_laptop) %>%
+  summarise(n = n(), mean_grade = round(mean(final_grade_pct), 2), .groups = "drop")
+```
+
+Students with both score about 7 points above students with neither, roughly the sum of the two separate gaps, so the two effects add up rather than overlap.
+
+### Previous grade and income together
+
+```{r prev-vs-final, fig.width=6.3, fig.height=2.8, fig.cap="Figure 14: Previous-year grade against final grade by income bracket, with a least-squares line for each bracket. The dashed line marks no change."}
+p <- ggplot(inc %>% filter(!is.na(previous_year_grade_pct)),
+            aes(previous_year_grade_pct, final_grade_pct, colour = family_income_bracket)) +
+  geom_point(alpha = 0.1, size = 0.4) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linewidth = 1) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  scale_colour_viridis_d(end = 0.9) +
+  labs(x = "Previous-year grade (%)", y = "Final grade (%)", colour = "Income bracket") +
+  print_theme
+p
+```
+
+`r round(100 * mean(df$final_grade_pct > df$previous_year_grade_pct, na.rm = TRUE))`% of students scored higher than in the previous year, so most points sit above the dashed line. The fitted lines for the five brackets are roughly parallel (slopes near 0.5) but stacked, with higher brackets above lower ones. Students with the same previous-year grade still score differently by income, so income adds information beyond past performance.
+
+### Income and school type
+
+```{r income-school, fig.width=9, fig.height=5, fig.cap="Figure 15: Final grade against income (log scale) by school type, with loess smoothers."}
+ggplot(df %>% filter(!is.na(annual_family_income_inr)),
+       aes(annual_family_income_inr, final_grade_pct, colour = school_type)) +
+  geom_point(alpha = 0.12, size = 0.6) +
+  geom_smooth(method = "loess", se = FALSE, formula = y ~ x) +
+  scale_x_log10(labels = scales::comma) +
+  labs(title = "Final grade vs income by school type",
+       x = "Annual income (INR, log)", y = "Final grade (%)", colour = "School type")
+```
+
+The three smoothers lie almost on top of each other, so the link between income and grades is the same in government, aided and private schools.
+
+## Stability across academic years
+
+```{r year-trend, fig.cap="Figure 16: Mean final grade by academic year and income bracket, with 95% confidence intervals."}
+yr <- inc %>% group_by(academic_year, family_income_bracket) %>%
+  summarise(mean = mean(final_grade_pct), se = sd(final_grade_pct) / sqrt(n()), .groups = "drop")
+ggplot(yr, aes(academic_year, mean, colour = family_income_bracket, group = family_income_bracket)) +
+  geom_line(linewidth = 0.8) + geom_point() +
+  geom_errorbar(aes(ymin = mean - 1.96 * se, ymax = mean + 1.96 * se), width = 0.1) +
+  scale_colour_viridis_d(end = 0.9) +
+  labs(title = "Mean final grade by academic year", x = "Academic year", y = "Mean final grade (%)",
+       colour = "Income bracket")
+```
+
+The lines are flat and keep the same order in every year, so the four years can be pooled into one dataset.
+
+## Consistency checks on the response
+
+```{r consistency}
+df %>% group_by(grade_class) %>%
+  summarise(n = n(), min = min(final_grade_pct), max = max(final_grade_pct), .groups = "drop")
+
+df %>% group_by(at_risk_flag) %>%
+  summarise(n = n(), min = min(final_grade_pct), max = max(final_grade_pct),
+            mean = round(mean(final_grade_pct), 2),
+            mean_previous_grade = round(mean(previous_year_grade_pct, na.rm = TRUE), 2),
+            median_income = median(annual_family_income_inr, na.rm = TRUE), .groups = "drop")
+
+table(age = df$age, grade_level = df$grade_level)
+
+range(df$survey_date, na.rm = TRUE)
+```
+
+- `grade_class` is the final grade cut into bands (A is 90 and above, B is 75 to 89.9, C is 60 to 74.9, D is 40 to 59.9, F is below 40).
+- `at_risk_flag` is exactly the same as `grade_class == "F"`. Neither can be used to predict the final grade, because both are derived from it.
+- At-risk students had a previous-year grade only about 3 points lower than the rest, and almost the same median family income, even though their final grade averages below 30%.
+- Age and grade level match as expected.
+- Every survey is dated in 2025, even for records from academic years 2021 to 2024, so `survey_date` is not reliable.
+
+## Hypothesis tests
+
+Four formal tests check the patterns seen in the plots. Two test whether the final grade differs between groups, and two test whether two categorical variables are independent. Each comes with an effect size, because with 12,000 students even a tiny difference can reach significance. The p-values are adjusted for running four tests with Holm's method.
+
+- **H1.** H0: the mean final grade is the same in all five income brackets. H1: at least one bracket differs. One-way ANOVA, effect size η².
+- **H2.** H0: the mean final grade is the same for students with and without internet access at home. H1: the means differ. Welch t-test, effect size Cohen's d.
+- **H3.** H0: income bracket is independent of school type. H1: the two are associated. Chi-square test of independence, effect size Cramér's V.
+- **H4.** H0: at-risk status is independent of income bracket. H1: the two are associated. Chi-square test of independence, effect size Cramér's V.
+
+```{r hypothesis-tests}
+cramers_v <- function(ct) {
+  cs <- suppressWarnings(chisq.test(ct))
+  list(test = cs, v = sqrt(unname(cs$statistic) / (sum(ct) * (min(dim(ct)) - 1))))
+}
+h1 <- inc
+a1 <- summary(aov(final_grade_pct ~ family_income_bracket, data = h1))[[1]]
+h2 <- df[!is.na(df$has_internet_access), ]
+y2 <- h2$final_grade_pct[h2$has_internet_access == "Yes"]; n2 <- h2$final_grade_pct[h2$has_internet_access == "No"]
+t2 <- t.test(y2, n2)
+sp2 <- sqrt(((length(y2) - 1) * var(y2) + (length(n2) - 1) * var(n2)) / (length(y2) + length(n2) - 2))
+c3 <- cramers_v(table(inc$family_income_bracket, inc$school_type))
+c4 <- cramers_v(table(inc$family_income_bracket, inc$at_risk_flag))
+hyp <- data.frame(
+  hypothesis = c("H1: mean final grade is equal across income brackets",
+                 "H2: mean final grade is equal with and without internet access",
+                 "H3: income bracket is independent of school type",
+                 "H4: at-risk status is independent of income bracket"),
+  test = c("One-way ANOVA", "Welch t-test", "Chi-square", "Chi-square"),
+  statistic = c(sprintf("F(%d, %d) = %.1f", a1$Df[1], a1$Df[2], a1$`F value`[1]),
+                sprintf("t(%.0f) = %.2f", t2$parameter, t2$statistic),
+                sprintf("X2(%d) = %.1f", c3$test$parameter, c3$test$statistic),
+                sprintf("X2(%d) = %.2f", c4$test$parameter, c4$test$statistic)),
+  p_value = c(a1$`Pr(>F)`[1], t2$p.value, c3$test$p.value, c4$test$p.value),
+  effect_size = c(sprintf("eta2 = %.3f", a1$`Sum Sq`[1] / sum(a1$`Sum Sq`)),
+                  sprintf("d = %.2f", (mean(y2) - mean(n2)) / sp2),
+                  sprintf("V = %.3f", c3$v), sprintf("V = %.3f", c4$v)))
+hyp$p_holm <- p.adjust(hyp$p_value, method = "holm")
+hyp$decision <- ifelse(hyp$p_holm < 0.05, "Reject H0", "Do not reject H0")
+hyp$p_value <- format.pval(hyp$p_value, digits = 3, eps = 2e-16); hyp$p_holm <- format.pval(hyp$p_holm, digits = 3, eps = 2e-16)
+knitr::kable(hyp, col.names = c("Hypothesis (H0)", "Test", "Statistic", "p-value",
+                                "Effect size", "Holm p-value", "Decision"))
+```
+
+H1 and H2 are rejected. Income bracket explains about `r round(100 * a1$"Sum Sq"[1] / sum(a1$"Sum Sq"))`% of the variation in the final grade, a medium effect. Internet access goes with a grade `r round(mean(y2) - mean(n2), 1)` points higher (d = `r round((mean(y2) - mean(n2)) / sp2, 2)`), a small effect. Neither test shows that income or internet access causes the difference, and since the dataset is synthetic the results show only that its generator built these effects in.
+
+H3 and H4 are not rejected. Each school type takes about the same share of students in every income bracket (Cramér's V = `r round(c3$v, 3)`), so school type does not stand in for income and the two can enter the model without overlapping. At-risk students are spread across income brackets in the same proportions as everyone else (p = `r signif(c4$test$p.value, 2)`). Family income does not separate the students who fail, which fits the consistency checks above: the F-grade students look like the rest on background variables.
+
+# Summary and implications for modelling
+
+The raw file had 25 exact duplicate rows, which this analysis removes. Nine columns have missing values (at most 6%, for income), and no values are out of range.
+
+The final grade is roughly normal with a long left tail made up of the F-grade students. Previous-year grade has the strongest link to it (r = 0.51). Family income and both parents' education levels come next, each explaining about 10 to 12% of the variation on its own. Internet access, computer access and extra tutoring each go with a grade 3 to 4 points higher. Study hours and attendance have weaker positive links. Gender, school type and academic year show no effect. Formal tests confirm the income and internet-access gaps, and find that school type and at-risk status are both independent of income.
+
+These findings point to the following choices for the regression:
+
+- Use `final_grade_pct` as the response, and leave out `grade_class` and `at_risk_flag`, which are derived from it. Drop `student_id` and `survey_date`.
+- Use log income, because income is heavily skewed and its relationship with the grade is closer to linear on the log scale.
+- Treat income bracket and parents' education as ordered. Use either income in rupees or the income bracket, not both, since they measure the same thing.
+- Use only one of age and grade level, and only one of family size and number of siblings, because each pair is closely related by construction.
+- Check multicollinearity between father's and mother's education (r = `r round(edu_cor, 2)`). The other numeric predictors have pairwise correlations below about 0.4.
+- Watch the F-grade students during diagnostics. Their previous grades and family backgrounds look much like everyone else's, so they are likely to show up as large residuals.
+- Pool the four academic years, since the relationships are stable across them.

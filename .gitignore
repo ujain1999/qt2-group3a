@@ -1,0 +1,17 @@
+# Report, slides and private files are not published
+*.docx
+*.pdf
+*.pptx
+~$*
+claude_code_prompt_regression.md
+site/
+# Large rendered notebooks live in docs/ (copied by web/build_site.R)
+/eda.html
+/regression.html
+/regression_files/
+# Generated app data (rebuilt by web/build_site.R; bundled in docs/app)
+web/app/*.csv
+.Rhistory
+.RData
+.Rproj.user/
+.DS_Store

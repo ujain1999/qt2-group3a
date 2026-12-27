@@ -1,0 +1,50 @@
+---
+title: "R code and data"
+output:
+  html_document:
+    theme: flatly
+    css: site.css
+    toc: true
+    toc_float: true
+    highlight: tango
+    include:
+      before_body: _nav.html
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+show_file <- function(path, label = basename(path), lang = "r") {
+  cat("\n\n## ", label, "\n\n", sep = "")
+  cat("[Download](files/", sub("^web/app/|^web/", "", path), ")\n\n", sep = "")
+  cat("```", lang, "\n", paste(readLines(path, warn = FALSE), collapse = "\n"), "\n```\n", sep = "")
+}
+```
+
+Everything here is plain R. To reproduce the analysis, download **[the full bundle (zip)](files/qt2_group3_analysis.zip)**: scripts, notebooks, the dataset and every output table. Then, in the unzipped folder:
+
+```
+Rscript eda.R          # EDA tables and figures
+Rscript run_all.R      # regression analysis: tables in model_output/, figures in eda_output/
+```
+
+Other downloads: [the dataset (CSV)](files/student_grade_ses_dataset.csv) · [the hypothesis-test log](files/model_output/regression_hypothesis_tests.csv) · [the EDA tests](files/model_output/eda_hypothesis_tests.csv).
+
+# Exploratory analysis
+
+```{r, results = "asis"}
+show_file("eda.R")
+```
+
+# Regression analysis
+
+```{r, results = "asis"}
+show_file("run_all.R")
+for (f in sort(list.files("R", full.names = TRUE))) show_file(f, paste0("R/", basename(f)))
+```
+
+# Interactive app and site build
+
+```{r, results = "asis"}
+show_file("web/app/app.R", "app.R (Shiny, runs in the browser)")
+show_file("web/build_site.R", "build_site.R")
+```

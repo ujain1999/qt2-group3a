@@ -1,0 +1,171 @@
+---
+title: "Regression analysis: student grades and socio-economic status"
+subtitle: "QT2 group project, Group 3"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    self_contained: true
+    df_print: kable
+---
+
+```{r knit-setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.align = "center")
+show_tab <- function(file, digits = 4, cols = NULL) {
+  x <- read.csv(file.path("model_output", file), check.names = FALSE)
+  if (!is.null(cols)) x <- x[, cols]
+  knitr::kable(x, digits = digits, format.args = list(big.mark = ","))
+}
+fig <- function(name) knitr::include_graphics(file.path("eda_output", paste0(name, ".png")))
+```
+
+Each code chunk below is read from a script in `R/`, so the notebook and `Rscript run_all.R` run the same code. Tables are written to `model_output/` and figures to `eda_output/`. Every hypothesis test is listed with its H0, H1, statistic, degrees of freedom and p-value in `model_output/regression_hypothesis_tests.csv` (shown in the last section).
+
+# Setup
+
+Packages, paths, the seed (2026), the plot theme and helper functions: skewness and kurtosis in base R, a coefficient-table builder and the hypothesis-test log.
+
+```{r setup-script, code = readLines("R/00_setup.R")}
+```
+
+# Data preparation
+
+Cleaning copied from `eda.R`, then the modelling variables. Age and number of siblings are dropped because they nearly duplicate grade level and family size. There is no train/test split: every model is fitted and evaluated on all complete rows, and 10-fold cross-validation gives the out-of-sample check.
+
+```{r prepare, code = readLines("R/01_prepare_data.R")}
+```
+
+```{r prepare-show}
+show_tab("dropped_pairs.csv", 3)
+show_tab("dummy_coding.csv")
+show_tab("sample_sizes.csv")
+show_tab("missing_data_comparison.csv")
+```
+
+The rows dropped for missing data have the same mean final grade, income and previous grade as the kept rows (all p > 0.25), which supports treating the data as missing at random.
+
+# Extra EDA outputs
+
+The spread of every variable, the final-grade histogram without the density curve, and every hypothesis test from `eda.R` with H0 and H1 written out.
+
+```{r eda-feedback, code = readLines("R/02_eda_feedback.R")}
+```
+
+```{r eda-feedback-show, out.width = "90%"}
+show_tab("variable_levels.csv")
+fig("eda2_fig02_hist_qq_final_grade")
+show_tab("eda_hypothesis_tests.csv", 4)
+```
+
+# Model building
+
+The full model, multicollinearity, backward elimination by AIC and BIC, partial F-tests for the dropped terms, interaction tests and M1.
+
+```{r model-building, code = readLines("R/03_model_building.R")}
+```
+
+## Multicollinearity
+
+```{r vif-show}
+show_tab("vif_full.csv", 3)
+show_tab("education_income_correlations.csv", 3)
+```
+
+## Variable selection
+
+```{r selection-show}
+show_tab("selection_steps.csv", 2)
+```
+
+## Interactions
+
+An interaction is kept only if its partial F-test has p < 0.05 and it raises adjusted R-squared by at least 0.001.
+
+```{r interactions-show}
+show_tab("interaction_tests.csv", 5)
+```
+
+## M1
+
+```{r m1-show}
+summary(M1)
+show_tab("coef_M1.csv", 4, cols = c("term", "estimate", "std_error", "t_value", "p_value", "ci_lower", "ci_upper", "std_beta"))
+show_tab("anova_M1.csv", 4)
+```
+
+# Where M1 fails because of skewed variables
+
+Skewness, component + residual plots, curvature tests, leverage and influence, residuals by decile, sensitivity to the top 1% of incomes, the F-grade students and the RESET test.
+
+```{r skewness, code = readLines("R/04_skewness_failure.R")}
+```
+
+```{r skewness-show, out.width = "90%"}
+show_tab("skewness_table.csv", 3)
+fig("reg_fig01_partial_residuals_M1")
+show_tab("curvature_tests.csv", 5)
+show_tab("influence_summary.csv", 2)
+show_tab("top_influential.csv", 3)
+fig("reg_fig02_residual_by_income_decile")
+show_tab("sensitivity_top_income.csv", 4)
+show_tab("negative_residuals_f_grade.csv", 1)
+```
+
+# Transformations
+
+M2 uses log10 income instead of income. M3 applies the Box-Cox transformation to the final grade, and M4 takes its log. AIC, BIC and R-squared can only be compared between M1 and M2, which share the response. RMSE and MAE are on the percentage scale for all four models, computed on the same rows the models were fitted on.
+
+```{r transformations, code = readLines("R/05_transformations.R")}
+```
+
+```{r transformations-show, out.width = "90%"}
+show_tab("boxcox.csv", 3)
+fig("reg_fig03_boxcox_profile")
+show_tab("model_comparison.csv", 4)
+fig("reg_fig04_residual_qq_by_model")
+fig("reg_fig05_partial_residual_income_raw_vs_log")
+```
+
+# Final model and diagnostics
+
+```{r diagnostics, code = readLines("R/06_diagnostics.R")}
+```
+
+```{r diagnostics-show, out.width = "90%"}
+cat(final_reason)
+summary(M_final)
+show_tab("coef_final.csv", 4, cols = c("term", "estimate", "std_error", "t_value", "p_value", "ci_lower", "ci_upper", "std_beta"))
+if (file.exists("model_output/coef_final_robust.csv")) show_tab("coef_final_robust.csv", 4)
+fig("reg_fig06_diagnostics_final")
+fig("reg_fig07_coefficients_final")
+show_tab("sensitivity_influential.csv", 4)
+```
+
+# Validation
+
+```{r validation, code = readLines("R/07_validation.R")}
+```
+
+```{r validation-show, out.width = "75%"}
+show_tab("validation.csv", 4)
+fig("reg_fig08_pred_vs_actual_test")
+```
+
+# Supplementary: logistic regression for at-risk students
+
+```{r logistic, code = readLines("R/08_logistic.R")}
+```
+
+```{r logistic-show, out.width = "75%"}
+show_tab("logistic_coefficients.csv", 4, cols = c("term", "estimate", "std_error", "z_value", "p_value", "odds_ratio", "or_ci_lower", "or_ci_upper"))
+show_tab("logistic_summary.csv", 4)
+show_tab("logistic_confusion.csv", 4)
+fig("reg_fig09_logistic_roc")
+```
+
+# All hypothesis tests
+
+```{r all-tests}
+show_tab("regression_hypothesis_tests.csv", 4)
+```
