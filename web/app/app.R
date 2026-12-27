@@ -103,7 +103,8 @@ ui <- page_navbar(
               "test statistic, degrees of freedom and p-value. Use the search box or the column filters."),
          DTOutput("tests_tab"))),
   nav_spacer(),
-  nav_item(tags$a("Back to the site", href = "../"))
+  nav_item(tags$a(HTML("&larr; Back to site"), href = "https://qt2-group3a.isalive.win/", target = "_top",
+                  class = "btn btn-sm btn-light", style = "font-weight: 600;"))
 )
 
 # ---------------------------------------------------------------------------
