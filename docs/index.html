@@ -275,7 +275,7 @@ if (window.hljs) {
 .site-nav a { color: #ecf0f1; text-decoration: none; font-size: 15px; }
 .site-nav a:hover { color: #fff; text-decoration: underline; }
 .site-nav .brand { font-weight: 700; margin-right: 12px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 18px 0 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 18px 0 28px; }
 .card-link { display: block; border: 1px solid #dfe3e8; border-radius: 10px; padding: 16px 18px; color: inherit; text-decoration: none; background: #fff; }
 .card-link:hover { border-color: #18bc9c; box-shadow: 0 2px 10px rgba(0,0,0,.08); text-decoration: none; }
 .card-link h3 { margin: 0 0 6px; font-size: 18px; color: #2c3e50; }
@@ -285,6 +285,11 @@ if (window.hljs) {
 .stat { background: #f4f6f8; border-radius: 8px; padding: 12px 14px; }
 .stat span { display: block; color: #666; font-size: 13px; }
 pre code { font-size: 13px; }
+.members { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 14px 0 40px; }
+.member { border: 1px solid #dfe3e8; border-left: 4px solid #18bc9c; border-radius: 8px; padding: 12px 14px; background: #fff; }
+.m-name { font-weight: 600; color: #2c3e50; font-size: 16px; }
+.m-roll { color: #6c7a89; font-size: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+h1.title { margin-bottom: 8px; }
 </style>
 
 
@@ -388,63 +393,27 @@ display: none;
 
 
 <h1 class="title toc-ignore">QT-II Project - Group 3A</h1>
-<h3 class="subtitle">What predicts a student’s final grade?
-Socio-economic background and school performance</h3>
 
 </div>
 
 
-<p>This site goes with our report for Quantitative Techniques II. We use
-a public, synthetic dataset of 12,000 secondary-school students to ask
-how far family income, parents’ education, home resources and study
-habits are associated with a student’s final grade, after allowing for
-how well the student did the year before.</p>
 <div class="cards">
-<a class="card-link" href="app/"><h3>Interactive app</h3><p>Predict a student&#39;s grade, compare raw and log income, step through variable selection, see where the model fails, try Box-Cox transformations, and search every hypothesis test. Runs R in your browser, so the first load takes 10 to 30 seconds.</p></a>
+<a class="card-link" href="app/"><h3>Interactive app</h3><p>Predict a grade, compare raw and log income, step through selection, explore the model&#39;s failures and search every test. The first load takes 10 to 30 seconds.</p></a>
 <a class="card-link" href="eda.html"><h3>EDA notebook</h3><p>Data description, missing values, distributions, correlations, group comparisons and the first hypothesis tests.</p></a>
 <a class="card-link" href="regression.html"><h3>Regression notebook</h3><p>Model building, multicollinearity, selection, interactions, transformations, diagnostics, validation and a supplementary logistic model.</p></a>
 <a class="card-link" href="code.html"><h3>R code and data</h3><p>Every script, the notebooks, the dataset and all output tables, to read online or download.</p></a>
 </div>
 <div id="group-members" class="section level2">
 <h2>Group members</h2>
-<table>
-<thead>
-<tr class="header">
-<th>Roll No.</th>
-<th>Name</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>B26007</td>
-<td>Aditi Mohan</td>
-</tr>
-<tr class="even">
-<td>B26033</td>
-<td>Sameera Mallidi</td>
-</tr>
-<tr class="odd">
-<td>B26038</td>
-<td>Pragyan Sharma</td>
-</tr>
-<tr class="even">
-<td>B26048</td>
-<td>Sarthak Dimri</td>
-</tr>
-<tr class="odd">
-<td>B26056</td>
-<td>Utkarsh Jain</td>
-</tr>
-<tr class="even">
-<td>BL26001</td>
-<td>Lisa Saboo</td>
-</tr>
-<tr class="odd">
-<td>BL26002</td>
-<td>Paridhi Rai</td>
-</tr>
-</tbody>
-</table>
+<div class="members">
+<div class="member"><div class="m-name">Aditi Mohan</div><div class="m-roll">B26007</div></div>
+<div class="member"><div class="m-name">Sameera Mallidi</div><div class="m-roll">B26033</div></div>
+<div class="member"><div class="m-name">Pragyan Sharma</div><div class="m-roll">B26038</div></div>
+<div class="member"><div class="m-name">Sarthak Dimri</div><div class="m-roll">B26048</div></div>
+<div class="member"><div class="m-name">Utkarsh Jain</div><div class="m-roll">B26056</div></div>
+<div class="member"><div class="m-name">Lisa Saboo</div><div class="m-roll">BL26001</div></div>
+<div class="member"><div class="m-name">Paridhi Rai</div><div class="m-roll">BL26002</div></div>
+</div>
 </div>
 
 

@@ -1,6 +1,5 @@
 ---
 title: "QT-II Project - Group 3A"
-subtitle: "What predicts a student's final grade? Socio-economic background and school performance"
 output:
   html_document:
     theme: flatly
@@ -17,11 +16,9 @@ fin <- val[grepl("M_final", val$model), ]
 f2 <- function(x, k = 2) formatC(x, digits = k, format = "f", big.mark = ",")
 ```
 
-This site goes with our report for Quantitative Techniques II. We use a public, synthetic dataset of `r f2(ss$rows[2], 0)` secondary-school students to ask how far family income, parents' education, home resources and study habits are associated with a student's final grade, after allowing for how well the student did the year before.
-
 ```{=html}
 <div class="cards">
-<a class="card-link" href="app/"><h3>Interactive app</h3><p>Predict a student's grade, compare raw and log income, step through variable selection, see where the model fails, try Box-Cox transformations, and search every hypothesis test. Runs R in your browser, so the first load takes 10 to 30 seconds.</p></a>
+<a class="card-link" href="app/"><h3>Interactive app</h3><p>Predict a grade, compare raw and log income, step through selection, explore the model's failures and search every test. The first load takes 10 to 30 seconds.</p></a>
 <a class="card-link" href="eda.html"><h3>EDA notebook</h3><p>Data description, missing values, distributions, correlations, group comparisons and the first hypothesis tests.</p></a>
 <a class="card-link" href="regression.html"><h3>Regression notebook</h3><p>Model building, multicollinearity, selection, interactions, transformations, diagnostics, validation and a supplementary logistic model.</p></a>
 <a class="card-link" href="code.html"><h3>R code and data</h3><p>Every script, the notebooks, the dataset and all output tables, to read online or download.</p></a>
@@ -30,12 +27,14 @@ This site goes with our report for Quantitative Techniques II. We use a public, 
 
 ## Group members
 
-| Roll No. | Name |
-|---|---|
-| B26007 | Aditi Mohan |
-| B26033 | Sameera Mallidi |
-| B26038 | Pragyan Sharma |
-| B26048 | Sarthak Dimri |
-| B26056 | Utkarsh Jain |
-| BL26001 | Lisa Saboo |
-| BL26002 | Paridhi Rai |
+```{=html}
+<div class="members">
+<div class="member"><div class="m-name">Aditi Mohan</div><div class="m-roll">B26007</div></div>
+<div class="member"><div class="m-name">Sameera Mallidi</div><div class="m-roll">B26033</div></div>
+<div class="member"><div class="m-name">Pragyan Sharma</div><div class="m-roll">B26038</div></div>
+<div class="member"><div class="m-name">Sarthak Dimri</div><div class="m-roll">B26048</div></div>
+<div class="member"><div class="m-name">Utkarsh Jain</div><div class="m-roll">B26056</div></div>
+<div class="member"><div class="m-name">Lisa Saboo</div><div class="m-roll">BL26001</div></div>
+<div class="member"><div class="m-name">Paridhi Rai</div><div class="m-roll">BL26002</div></div>
+</div>
+```
