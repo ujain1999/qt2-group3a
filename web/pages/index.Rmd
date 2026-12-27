@@ -1,6 +1,6 @@
 ---
-title: "What predicts a student's final grade?"
-subtitle: "Socio-economic background and school performance · QT2 group project, Group 3"
+title: "QT-II Project - Group 3A"
+subtitle: "What predicts a student's final grade? Socio-economic background and school performance"
 output:
   html_document:
     theme: flatly
@@ -28,25 +28,14 @@ This site goes with our report for Quantitative Techniques II. We use a public, 
 </div>
 ```
 
-## Headline results
+## Group members
 
-<div class="stats">
-<div class="stat"><span>Students used in the models</span><div class="big">`r f2(fin$n, 0)`</div></div>
-<div class="stat"><span>R² of the final model</span><div class="big">`r f2(fin$r_squared_pct_scale, 3)`</div></div>
-<div class="stat"><span>10-fold cross-validated RMSE</span><div class="big">`r f2(fin$cv10_rmse, 2)` pts</div></div>
-<div class="stat"><span>Typical error, students who pass</span><div class="big">`r f2(fin$rmse_non_f, 1)` pts</div></div>
-</div>
-
-- **Previous-year grade** is by far the strongest predictor: each extra point last year goes with `r f2(cf$estimate[cf$term == "previous_year_grade_pct"], 2)` points this year, holding the rest fixed.
-- **Family background matters, but modestly.** A tenfold rise in family income goes with `r f2(cf$estimate[cf$term == "log10_income"], 2)` more points; each step up in either parent's education goes with about `r f2(mean(cf$estimate[cf$term %in% c("father_edu_rank", "mother_edu_rank")]), 1)` points. Internet access, a computer, tutoring and a scholarship each add one to three points.
-- **Income works better on a log scale.** The effect of an extra rupee shrinks as income rises, and the log version is not driven by a handful of very rich families.
-- **Failure is not predictable from these variables.** The roughly 2% of students who score below 40% look like everyone else on every background variable. They account for most of the model's large errors, and a logistic model cannot pick them out.
-- **More flexible models do not help.** Splines, a random forest and transformations of the grade all predict no better than the linear model.
-
-The dataset is synthetic: it was generated to mimic patterns reported in published research, so the associations describe how the data was built, not real students. All results are associations, not causal effects.
-
-## Data and credits
-
-Jamble, C. (2026). *Grade prediction based on socioeconomic factors* (Version 1) [Data set]. Kaggle. <https://www.kaggle.com/datasets/chaitanyajamble/grade-prediction-based-on-socioeconomic-factors>. Licensed CC BY 4.0.
-
-All analysis and every figure were produced in R. The interactive app is written in R with Shiny and runs in the browser through [Shinylive](https://posit-dev.github.io/r-shinylive/) and webR.
+| Roll No. | Name |
+|---|---|
+| B26007 | Aditi Mohan |
+| B26033 | Sameera Mallidi |
+| B26038 | Pragyan Sharma |
+| B26048 | Sarthak Dimri |
+| B26056 | Utkarsh Jain |
+| BL26001 | Lisa Saboo |
+| BL26002 | Paridhi Rai |

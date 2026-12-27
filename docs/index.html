@@ -11,7 +11,7 @@
 
 
 
-<title>What predicts a student’s final grade?</title>
+<title>QT-II Project - Group 3A</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -378,7 +378,7 @@ display: none;
 
 
 <nav class="site-nav">
-  <a class="brand" href="./">QT2 · Group 3</a>
+  <a class="brand" href="./">QT-II · Group 3A</a>
   <a href="./">Home</a><a href="app/">Interactive app</a><a href="eda.html">EDA notebook</a>
   <a href="regression.html">Regression notebook</a><a href="code.html">R code</a>
 </nav>
@@ -387,9 +387,9 @@ display: none;
 
 
 
-<h1 class="title toc-ignore">What predicts a student’s final grade?</h1>
-<h3 class="subtitle">Socio-economic background and school performance ·
-QT2 group project, Group 3</h3>
+<h1 class="title toc-ignore">QT-II Project - Group 3A</h1>
+<h3 class="subtitle">What predicts a student’s final grade?
+Socio-economic background and school performance</h3>
 
 </div>
 
@@ -405,66 +405,46 @@ how well the student did the year before.</p>
 <a class="card-link" href="regression.html"><h3>Regression notebook</h3><p>Model building, multicollinearity, selection, interactions, transformations, diagnostics, validation and a supplementary logistic model.</p></a>
 <a class="card-link" href="code.html"><h3>R code and data</h3><p>Every script, the notebooks, the dataset and all output tables, to read online or download.</p></a>
 </div>
-<div id="headline-results" class="section level2">
-<h2>Headline results</h2>
-<div class="stats">
-<div class="stat">
-<span>Students used in the models</span>
-<div class="big">
-8,785
-</div>
-</div>
-<div class="stat">
-<span>R² of the final model</span>
-<div class="big">
-0.328
-</div>
-</div>
-<div class="stat">
-<span>10-fold cross-validated RMSE</span>
-<div class="big">
-9.57 pts
-</div>
-</div>
-<div class="stat">
-<span>Typical error, students who pass</span>
-<div class="big">
-8.0 pts
-</div>
-</div>
-</div>
-<ul>
-<li><strong>Previous-year grade</strong> is by far the strongest
-predictor: each extra point last year goes with 0.43 points this year,
-holding the rest fixed.</li>
-<li><strong>Family background matters, but modestly.</strong> A tenfold
-rise in family income goes with 2.30 more points; each step up in either
-parent’s education goes with about 0.6 points. Internet access, a
-computer, tutoring and a scholarship each add one to three points.</li>
-<li><strong>Income works better on a log scale.</strong> The effect of
-an extra rupee shrinks as income rises, and the log version is not
-driven by a handful of very rich families.</li>
-<li><strong>Failure is not predictable from these variables.</strong>
-The roughly 2% of students who score below 40% look like everyone else
-on every background variable. They account for most of the model’s large
-errors, and a logistic model cannot pick them out.</li>
-<li><strong>More flexible models do not help.</strong> Splines, a random
-forest and transformations of the grade all predict no better than the
-linear model.</li>
-</ul>
-<p>The dataset is synthetic: it was generated to mimic patterns reported
-in published research, so the associations describe how the data was
-built, not real students. All results are associations, not causal
-effects.</p>
-</div>
-<div id="data-and-credits" class="section level2">
-<h2>Data and credits</h2>
-<p>Jamble, C. (2026). <em>Grade prediction based on socioeconomic
-factors</em> (Version 1) [Data set]. Kaggle. <a href="https://www.kaggle.com/datasets/chaitanyajamble/grade-prediction-based-on-socioeconomic-factors" class="uri">https://www.kaggle.com/datasets/chaitanyajamble/grade-prediction-based-on-socioeconomic-factors</a>.
-Licensed CC BY 4.0.</p>
-<p>All analysis and every figure were produced in R. The interactive app
-is written in R with Shiny and runs in the browser through <a href="https://posit-dev.github.io/r-shinylive/">Shinylive</a> and
-webR.</p>
+<div id="group-members" class="section level2">
+<h2>Group members</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Roll No.</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B26007</td>
+<td>Aditi Mohan</td>
+</tr>
+<tr class="even">
+<td>B26033</td>
+<td>Sameera Mallidi</td>
+</tr>
+<tr class="odd">
+<td>B26038</td>
+<td>Pragyan Sharma</td>
+</tr>
+<tr class="even">
+<td>B26048</td>
+<td>Sarthak Dimri</td>
+</tr>
+<tr class="odd">
+<td>B26056</td>
+<td>Utkarsh Jain</td>
+</tr>
+<tr class="even">
+<td>BL26001</td>
+<td>Lisa Saboo</td>
+</tr>
+<tr class="odd">
+<td>BL26002</td>
+<td>Paridhi Rai</td>
+</tr>
+</tbody>
+</table>
 </div>
 
 

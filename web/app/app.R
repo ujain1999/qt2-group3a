@@ -33,7 +33,7 @@ note <- function(...) p(class = "text-muted small", ...)
 
 # ---------------------------------------------------------------------------
 ui <- page_navbar(
-  title = "QT2 Group 3",
+  title = "QT-II · Group 3A",
   window_title = "QT2 Group 3: what predicts a student's final grade?",
   theme = bs_theme(version = 5, bootswatch = "flatly"),
   nav_panel("Predict a student",
