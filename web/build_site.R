@@ -51,7 +51,16 @@ Sys.setenv(RSTUDIO_PANDOC = "/Applications/RStudio.app/Contents/Resources/app/qu
 for (pg in c("index", "code"))
   rmarkdown::render(file.path("web/pages", paste0(pg, ".Rmd")), output_dir = docs, quiet = TRUE,
                     knit_root_dir = normalizePath("."))
-file.copy(c("eda.html", "regression.html"), docs, overwrite = TRUE)
+# Notebook copies get a floating "Back to site" button (the originals are untouched)
+back_btn <- paste0('<a href="./" style="position:fixed;right:18px;bottom:18px;z-index:9999;background:#2c3e50;',
+                   'color:#fff;padding:10px 16px;border-radius:24px;font:600 15px/1 system-ui,sans-serif;',
+                   'text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">&larr; Back to site</a>')
+for (nb in c("eda.html", "regression.html")) {
+  html <- readLines(nb, warn = FALSE)
+  i <- grep("<body", html)[1]
+  html[i] <- sub("(<body[^>]*>)", paste0("\\1", back_btn), html[i])
+  writeLines(html, file.path(docs, nb))
+}
 
 # ---- 4. Downloadable files -----------------------------------------------------------
 dl <- file.path(docs, "files"); dir.create(dl)
